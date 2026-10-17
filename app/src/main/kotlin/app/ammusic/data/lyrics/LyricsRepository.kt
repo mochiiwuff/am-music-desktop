@@ -163,7 +163,7 @@ class LyricsRepository {
                 val words = line.syllabus.orEmpty().filterNot { it.isBackground }.map { LyricWord(it.text, it.time, it.time + it.duration) }
                 LyricLine(line.time, line.text.trim(), words)
             }
-            if (lines.isNotEmpty()) return Lyrics.Synced(lines.sortedBy { it.startMs })
+            lines.sortedBy { it.startMs }.takeIf { it.isTimed() }?.let { return Lyrics.Synced(it) }
         }
         return null
     }
@@ -183,7 +183,7 @@ class LyricsRepository {
             .getOrNull() ?: return null
         val lines = parseTtml(ttml)
         Log.d(Tag, "BetterLyrics : ${ttml.length} caractères, ${lines.size} lignes")
-        return lines.takeIf { it.isNotEmpty() }?.let(Lyrics::Synced)
+        return lines.takeIf { it.isTimed() }?.let(Lyrics::Synced)
     }
 
     private fun lrcLib(title: String, artist: String, album: String?, seconds: Int): Lyrics? {
@@ -211,7 +211,7 @@ class LyricsRepository {
     }
 
     private fun LrcLibEntry.toLyrics(): Lyrics? {
-        syncedLyrics?.takeIf { it.isNotBlank() }?.let(::parseLrc)?.takeIf { it.isNotEmpty() }?.let { return Lyrics.Synced(it) }
+        syncedLyrics?.takeIf { it.isNotBlank() }?.let(::parseLrc)?.takeIf { it.isTimed() }?.let { return Lyrics.Synced(it) }
         return plainLyrics?.takeIf { it.isNotBlank() }?.let(Lyrics::Plain)
     }
 
@@ -256,7 +256,7 @@ private fun Lyrics.stored(): StoredLyrics = when (this) {
 }
 
 private fun StoredLyrics.lyrics(): Lyrics = when {
-    lines.isNotEmpty() -> Lyrics.Synced(lines.map { line -> LyricLine(line.startMs, line.text, line.words.map { LyricWord(it.text, it.startMs, it.endMs) }) })
+    lines.isNotEmpty() -> lines.map { line -> LyricLine(line.startMs, line.text, line.words.map { LyricWord(it.text, it.startMs, it.endMs) }) }.toLyrics() ?: Lyrics.None
     plain != null -> Lyrics.Plain(plain)
     else -> Lyrics.None
 }

@@ -17,7 +17,15 @@ sealed interface Lyrics {
     data object None : Lyrics
 }
 
-private val LrcStamp = Regex("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]")
+fun List<LyricLine>.isTimed(): Boolean = isNotEmpty() && map { it.startMs }.distinct().size >= maxOf(2, (size * 0.6).toInt()).coerceAtMost(size)
+
+fun List<LyricLine>.toLyrics(): Lyrics? = when {
+    isEmpty() -> null
+    isTimed() -> Lyrics.Synced(this)
+    else -> Lyrics.Plain(joinToString("\n") { it.text })
+}
+
+private val LrcStamp =Regex("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]")
 
 fun parseLrc(lrc: String): List<LyricLine> = lrc.lineSequence().flatMap { raw ->
     val stamps = LrcStamp.findAll(raw).toList()

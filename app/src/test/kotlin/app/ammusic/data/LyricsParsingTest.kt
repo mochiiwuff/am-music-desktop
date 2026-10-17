@@ -1,11 +1,14 @@
 package app.ammusic.data
 
 import app.ammusic.data.lyrics.LyricLine
+import app.ammusic.data.lyrics.Lyrics
 import app.ammusic.data.lyrics.alignTo
 import app.ammusic.data.lyrics.parseLrc
 import app.ammusic.data.lyrics.parseTtml
+import app.ammusic.data.lyrics.toLyrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsParsingTest {
@@ -14,6 +17,13 @@ class LyricsParsingTest {
         val lines = parseLrc("[00:12.50]Hello\n[00:05.00][00:20.1]Again\n[ar:Someone]")
         assertEquals(listOf(5_000L, 12_500L, 20_100L), lines.map { it.startMs })
         assertEquals("Again", lines.first().text)
+    }
+
+    @Test
+    fun treatsLyricsWithoutRealTimingAsPlainText() {
+        val untimed = parseLrc("[00:00.00]I know that I call at bad times\n[00:00.00]But I cannot get over you\n[00:00.00]I know that I call at bad times")
+        assertTrue(untimed.toLyrics() is Lyrics.Plain)
+        assertTrue(parseLrc("[00:01.00]One\n[00:04.00]Two\n[00:09.00]Three").toLyrics() is Lyrics.Synced)
     }
 
     @Test
