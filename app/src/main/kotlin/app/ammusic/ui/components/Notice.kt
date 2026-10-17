@@ -1,7 +1,6 @@
 package app.ammusic.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -23,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import app.ammusic.data.library.LibraryNotice
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -37,9 +37,9 @@ fun NoticeHost(notices: Flow<LibraryNotice>, modifier: Modifier = Modifier) {
     LaunchedEffect(notices) {
         notices.collectLatest { notice ->
             current = notice
-            progress.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 520f))
+            progress.animateTo(1f, AmMotion.enter(AmMotion.Slow))
             delay(if (notice.failed) 3_600 else 2_400)
-            progress.animateTo(0f, spring(dampingRatio = 1f, stiffness = 520f))
+            progress.animateTo(0f, AmMotion.exit(200))
             current = null
         }
     }
@@ -51,8 +51,8 @@ fun NoticeHost(notices: Flow<LibraryNotice>, modifier: Modifier = Modifier) {
             .graphicsLayer {
                 val shown = progress.value
                 alpha = shown.coerceIn(0f, 1f)
-                translationY = (1f - shown) * 24.dp.toPx()
-                scaleX = 0.94f + 0.06f * shown
+                translationY = (1f - shown) * if (AmMotion.reduced) 0f else 16.dp.toPx()
+                scaleX = 0.96f + 0.04f * shown
                 scaleY = scaleX
             }
             .shadow(20.dp, CircleShape, ambientColor = Color(0x40000000), spotColor = Color(0x59000000))

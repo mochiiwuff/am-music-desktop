@@ -14,13 +14,26 @@ private interface Dwm : StdCallLibrary {
     fun DwmSetWindowAttribute(hwnd: WinDef.HWND, attribute: Int, value: IntByReference, size: Int): Int
 }
 
+private interface SystemParameters : StdCallLibrary {
+    fun SystemParametersInfoW(action: Int, param: Int, value: IntByReference, winIni: Int): Boolean
+}
+
 object WindowStyle {
     private const val ImmersiveDarkMode = 20
     private const val BorderColor = 34
     private const val CaptionColor = 35
     private const val TextColor = 36
+    private const val GetClientAreaAnimation = 0x1042
 
     private val dwm: Dwm? by lazy { runCatching { Native.load("dwmapi", Dwm::class.java, W32APIOptions.DEFAULT_OPTIONS) }.getOrNull() }
+
+    val animationsEnabled: Boolean by lazy {
+        runCatching {
+            val value = IntByReference(1)
+            val api = Native.load("user32", SystemParameters::class.java)
+            if (api.SystemParametersInfoW(GetClientAreaAnimation, 0, value, 0)) value.value != 0 else true
+        }.getOrDefault(true)
+    }
 
     val systemDark: Boolean
         get() = runCatching {

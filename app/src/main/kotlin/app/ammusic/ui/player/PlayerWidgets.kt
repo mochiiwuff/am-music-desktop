@@ -1,13 +1,12 @@
 package app.ammusic.ui.player
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -20,10 +19,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import app.ammusic.ui.components.AmIcon
 import app.ammusic.ui.components.AmIcons
+import app.ammusic.ui.components.Cover
 import app.ammusic.ui.components.pressable
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.youtube.model.thumbnailAt
 import app.ammusic.youtube.tr
 import coil3.SingletonImageLoader
@@ -143,20 +147,48 @@ fun rememberPlayerColors(artworkUrl: String?, stiffness: Float = 18f): PlayerCol
 }
 
 @Composable
-fun PlayerBackdrop(colors: PlayerColors, modifier: Modifier = Modifier) {
-    val drift = rememberInfiniteTransition(label = "backdrop")
-    val a by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(19_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "a")
-    val b by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(27_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
-    val current by rememberUpdatedState(colors)
-    Canvas(modifier.fillMaxSize()) {
-        val c = current
-        drawRect(c.base)
-        val radius = size.maxDimension * 0.72f
-        val first = Offset(lerp(size.width * 0.05f, size.width * 0.65f, a), lerp(size.height * 0.05f, size.height * 0.45f, b))
-        drawRect(Brush.radialGradient(listOf(c.glow, c.glow.copy(alpha = 0f)), first, radius))
-        val second = Offset(lerp(size.width * 0.98f, size.width * 0.35f, b), lerp(size.height * 0.95f, size.height * 0.5f, a))
-        drawRect(Brush.radialGradient(listOf(c.shade, c.shade.copy(alpha = 0f)), second, radius))
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x4D000000))))
+fun ArtworkWash(url: String?, colors: PlayerColors, modifier: Modifier = Modifier, moving: Boolean = false) {
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(moving) {
+        if (!moving || AmMotion.reduced) return@LaunchedEffect
+        while (true) turn.animateTo(turn.value + 360f, tween(150_000, easing = LinearEasing))
+    }
+    Box(modifier.fillMaxSize().clipToBounds().drawBehind { drawRect(colors.base) }) {
+        Crossfade(url, animationSpec = tween(900, easing = AmMotion.InOut), label = "wash") { shown ->
+            Cover(
+                url = shown,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(72.dp, BlurredEdgeTreatment.Rectangle)
+                    .graphicsLayer {
+                        scaleX = 1.9f
+                        scaleY = 1.9f
+                        rotationZ = turn.value
+                    },
+                corner = 0.dp,
+                requestSize = 240,
+                placeholder = false,
+            )
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = size.maxDimension * 0.9f
+            drawRect(colors.base.copy(alpha = 0.42f))
+            drawRect(
+                Brush.radialGradient(
+                    listOf(colors.glow.copy(alpha = 0.7f), Color.Transparent),
+                    Offset(size.width * 0.28f, size.height * 0.18f),
+                    radius,
+                ),
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(colors.shade.copy(alpha = 0.5f), Color.Transparent),
+                    Offset(size.width * 0.82f, size.height * 0.88f),
+                    radius * 0.8f,
+                ),
+            )
+            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.7f))))
+        }
     }
 }
 
@@ -171,7 +203,7 @@ private val PlayShape = floatArrayOf(
 
 @Composable
 fun PlayPauseIcon(playing: Boolean, color: Color, size: Dp, modifier: Modifier = Modifier) {
-    val morph by animateFloatAsState(if (playing) 0f else 1f, spring(dampingRatio = 1f, stiffness = 560f), label = "playPause")
+    val morph by animateFloatAsState(if (playing) 0f else 1f, if (AmMotion.reduced) snap() else spring(dampingRatio = 1f, stiffness = 620f), label = "playPause")
     val path = remember { Path() }
     Canvas(modifier.size(size)) {
         val side = this.size.minDimension
@@ -193,11 +225,13 @@ fun PlayPauseIcon(playing: Boolean, color: Color, size: Dp, modifier: Modifier =
 @Composable
 fun HeartButton(liked: Boolean, onToggle: () -> Unit, tint: Color, likedTint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) {
     val scale = remember { Animatable(1f) }
+    var previous by remember { mutableStateOf(liked) }
     LaunchedEffect(liked) {
-        if (liked) {
-            scale.snapTo(0.6f)
-            scale.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 460f))
+        if (liked && !previous && !AmMotion.reduced) {
+            scale.snapTo(0.7f)
+            scale.animateTo(1f, AmMotion.bounce())
         }
+        previous = liked
     }
     Box(
         modifier.size(size + 14.dp).pressable(scale = 0.85f, label = if (liked) tr("Ne plus aimer", "Unlike") else tr("J'aime", "Like"), onClick = onToggle),

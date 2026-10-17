@@ -1,7 +1,6 @@
 package app.ammusic.ui.shell
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -56,11 +55,12 @@ import app.ammusic.ui.components.SegmentedControl
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.pressable
+import app.ammusic.ui.player.ArtworkWash
 import app.ammusic.ui.player.LyricsScale
 import app.ammusic.ui.player.LyricsSoft
 import app.ammusic.ui.player.LyricsView
-import app.ammusic.ui.player.PlayerBackdrop
 import app.ammusic.ui.player.rememberPlayerColors
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.tr
@@ -83,7 +83,7 @@ private fun LyricsPanel(player: PlayerModel, modifier: Modifier) {
     val settings by UserSettings.state.collectAsState()
     val colors = rememberPlayerColors(state.track?.thumbnail)
     Box(modifier.fillMaxSize()) {
-        PlayerBackdrop(colors)
+        ArtworkWash(state.track?.thumbnail, colors, moving = state.isPlaying)
         Column(Modifier.fillMaxSize().padding(top = TopBarHeight)) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 AmText(tr("Paroles", "Lyrics"), style = AmTheme.type.headline, color = Color.White, modifier = Modifier.weight(1f))
@@ -234,7 +234,7 @@ private fun QueueRow(
             hovered -> colors.hover
             else -> Color.Transparent
         },
-        spring(stiffness = 1000f),
+        AmMotion.hover(),
         label = "queueRow",
     )
     Row(

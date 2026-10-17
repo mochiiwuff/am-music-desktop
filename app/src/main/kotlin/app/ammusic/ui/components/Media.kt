@@ -66,6 +66,8 @@ import app.ammusic.data.library.CoverSeparator
 import app.ammusic.data.library.DownloadState
 import app.ammusic.ui.ArtistRoute
 import app.ammusic.ui.CollectionRoute
+import app.ammusic.ui.theme.AmMotion
+import app.ammusic.ui.theme.AmShape
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
@@ -85,7 +87,7 @@ const val ListCoverSize = 240
 const val TileCoverSize = 480
 const val HeroCoverSize = 900
 
-val TileWidth = 176.dp
+val TileWidth = 200.dp
 
 @Composable
 fun Cover(
@@ -100,8 +102,15 @@ fun Cover(
 ) {
     val shape: Shape = if (circle) CircleShape else RoundedCornerShape(corner)
     val fill = if (placeholder) Modifier.background(AmTheme.colors.surface) else Modifier
-    val shadow = if (elevated) Modifier.shadow(16.dp, shape, ambientColor = Color(0x33000000), spotColor = Color(0x4D000000)) else Modifier
-    val frame = modifier.then(shadow).clip(shape).then(fill)
+    val shadow = if (elevated) {
+        Modifier.shadow(28.dp, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x99000000))
+    } else {
+        Modifier
+    }
+    val frame = modifier.then(shadow).graphicsLayer {
+        this.shape = shape
+        clip = true
+    }.then(fill)
     val parts = remember(url) { url?.split(CoverSeparator)?.filter { it.isNotBlank() }.orEmpty() }
     when {
         parts.size >= 4 -> Column(frame) {
@@ -192,15 +201,15 @@ fun PillButton(
             hovered -> colors.selection
             else -> colors.surfaceHigh
         },
-        spring(stiffness = 900f),
+        AmMotion.hover(),
         label = "pill",
     )
     val content = if (filled) Color.White else colors.accent
     Row(
         modifier
-            .height(34.dp)
+            .height(40.dp)
             .pressable(scale = 0.96f, label = text, enabled = enabled, source = source, onClick = onClick)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(background)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .padding(horizontal = 16.dp),
@@ -233,21 +242,22 @@ fun TrackRow(
     val liked = track.id in LocalLiked.current
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
+    val overlay by animateFloatAsState(if (hovered || current) 1f else 0f, AmMotion.hover(), label = "rowOverlay")
     val background by animateColorAsState(
         when {
             lifted -> colors.surfaceHigh
             hovered -> colors.hover
             else -> Color.Transparent
         },
-        spring(stiffness = 1200f),
+        AmMotion.hover(),
         label = "row",
     )
     val numeric = AmTheme.type.subhead.copy(fontFeatureSettings = "tnum")
     Row(
         modifier
             .fillMaxWidth()
-            .height(if (number != null) 44.dp else 54.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .height(if (number != null) 52.dp else 64.dp)
+            .clip(RoundedCornerShape(AmShape.control))
             .background(background)
             .hoverable(source)
             .onSecondaryClick { at -> actions.menu(track, at, extras) }
@@ -260,7 +270,7 @@ fun TrackRow(
                 if (hovered || lifted) AmIcon(AmIcons.Grip, tint = colors.textTertiary, size = 14.dp)
             }
         }
-        Box(Modifier.width(if (number != null) 30.dp else 40.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.width(if (number != null) 34.dp else 48.dp), contentAlignment = Alignment.CenterStart) {
             if (number != null) {
                 when {
                     hovered -> AmIcon(AmIcons.Play, tint = colors.text, size = 14.dp, modifier = Modifier.pressable(scale = 0.85f, label = tr("Écouter", "Play"), onClick = onPlay))
@@ -268,11 +278,22 @@ fun TrackRow(
                     else -> AmText(number.toString(), style = numeric, color = colors.textTertiary)
                 }
             } else {
-                Box(Modifier.size(40.dp).pressable(scale = 0.94f, label = tr("Écouter", "Play"), onClick = onPlay), contentAlignment = Alignment.Center) {
-                    Cover(track.thumbnail, Modifier.fillMaxSize(), corner = 5.dp, requestSize = RowCoverSize)
-                    if (hovered || current) {
-                        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(5.dp)).background(Color(0x8C000000)), contentAlignment = Alignment.Center) {
-                            if (hovered) AmIcon(AmIcons.Play, tint = Color.White, size = 15.dp) else NowPlayingBars(nowPlaying.playing, Color.White, Modifier.size(14.dp))
+                Box(Modifier.size(48.dp).pressable(scale = 0.94f, label = tr("Écouter", "Play"), onClick = onPlay), contentAlignment = Alignment.Center) {
+                    Cover(track.thumbnail, Modifier.fillMaxSize(), corner = 8.dp, requestSize = RowCoverSize)
+                    if (overlay > 0.01f) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = overlay }
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0x8C000000)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (hovered) {
+                                AmIcon(AmIcons.Play, tint = Color.White, size = 15.dp, modifier = Modifier.graphicsLayer { val s = 0.82f + 0.18f * overlay; scaleX = s; scaleY = s })
+                            } else {
+                                NowPlayingBars(nowPlaying.playing, Color.White, Modifier.size(14.dp))
+                            }
                         }
                     }
                 }
@@ -368,26 +389,33 @@ fun ItemTile(item: YtItem, modifier: Modifier = Modifier, onClick: (() -> Unit)?
                     scaleX = scale
                     scaleY = scale
                 },
-                corner = 8.dp,
+                corner = AmShape.art,
                 requestSize = TileCoverSize,
                 elevated = !circle,
                 circle = circle,
                 glyph = if (item is YtPlaylist) AmIcons.Playlist else null,
             )
+            val playReveal by animateFloatAsState(if (hovered && playable) 1f else 0f, AmMotion.enter(AmMotion.Quick), label = "tilePlay")
             if (lift > 0.01f) {
                 Box(
                     Modifier
                         .matchParentSize()
                         .graphicsLayer { alpha = lift }
-                        .clip(if (circle) CircleShape else RoundedCornerShape(8.dp))
+                        .clip(if (circle) CircleShape else RoundedCornerShape(AmShape.art))
                         .background(Brush.verticalGradient(listOf(Color(0x14000000), Color(0x73000000)))),
                 ) {
-                    if (playable) {
+                    if (playable && playReveal > 0.01f) {
                         Box(
                             Modifier
                                 .align(Alignment.BottomStart)
                                 .padding(10.dp)
-                                .size(34.dp)
+                                .size(42.dp)
+                                .graphicsLayer {
+                                    alpha = playReveal
+                                    val s = 0.7f + 0.3f * playReveal
+                                    scaleX = s
+                                    scaleY = s
+                                }
                                 .pressable(scale = 0.88f, label = tr("Écouter", "Play")) { actions.playItem(item) }
                                 .clip(CircleShape)
                                 .background(colors.accent),
@@ -411,8 +439,8 @@ fun ItemTile(item: YtItem, modifier: Modifier = Modifier, onClick: (() -> Unit)?
                 }
             }
         }
-        Spacer(Modifier.height(9.dp))
-        AmText(item.title, style = AmTheme.type.subhead, maxLines = 1, textAlign = if (circle) TextAlign.Center else TextAlign.Unspecified, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        AmText(item.title, style = AmTheme.type.headline, maxLines = 1, textAlign = if (circle) TextAlign.Center else TextAlign.Unspecified, modifier = Modifier.fillMaxWidth())
         AmText(
             text = item.caption(),
             style = AmTheme.type.footnote,
@@ -472,7 +500,7 @@ fun TilesSkeleton(modifier: Modifier = Modifier, count: Int = 6, tileWidth: Dp =
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         repeat(count) {
             Column(Modifier.width(tileWidth)) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1f).shimmer(RoundedCornerShape(8.dp)))
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).shimmer(RoundedCornerShape(14.dp)))
                 Box(Modifier.padding(top = 10.dp).fillMaxWidth(0.8f).height(12.dp).shimmer(RoundedCornerShape(5.dp)))
                 Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.5f).height(10.dp).shimmer(RoundedCornerShape(5.dp)))
             }
@@ -509,7 +537,7 @@ fun ProgressRing(fraction: Float, color: Color, modifier: Modifier = Modifier, s
     }
 }
 
-val PagePadding = 36.dp
+val PagePadding = 48.dp
 
 fun itemGlyph(item: YtItem): ImageVector = when (item) {
     is YtTrack -> AmIcons.Song

@@ -28,6 +28,7 @@ data class Settings(
     val eqPreset: String = "off",
     val eqCustom: List<Int> = List(5) { 0 },
     val translateLyrics: Boolean = false,
+    val showFullscreenLyrics: Boolean = false,
     val normalizeVolume: Boolean = true,
     val sendHistory: Boolean = true,
     val crossfadeSeconds: Int = 0,

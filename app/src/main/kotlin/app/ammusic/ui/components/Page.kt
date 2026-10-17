@@ -92,8 +92,8 @@ fun GridPage(
             state = state,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = PagePadding, end = PagePadding, top = TopBarHeight + 6.dp, bottom = 56.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalArrangement = Arrangement.spacedBy(26.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
             if (title != null || canGoBack) {
                 item(key = "pageTitle", span = { GridItemSpan(maxLineSpan) }, contentType = "title") {
@@ -118,7 +118,7 @@ fun PageTitle(title: String?, trailing: (@Composable RowScope.() -> Unit)? = nul
     Column(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
         if (LocalCanGoBack.current) BackButton(Modifier.padding(top = 4.dp, bottom = 2.dp))
         if (title != null) {
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 AmText(title, style = AmTheme.type.largeTitle, maxLines = 1, modifier = Modifier.weight(1f))
                 trailing?.invoke(this)
             }

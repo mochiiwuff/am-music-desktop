@@ -59,11 +59,13 @@ import app.ammusic.ui.components.SectionHeader
 import app.ammusic.ui.components.Shelf
 import app.ammusic.ui.components.TilesSkeleton
 import app.ammusic.ui.components.TrackRow
+import app.ammusic.ui.components.cascade
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.components.shimmer
 import app.ammusic.ui.player.rememberPlayerColors
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
@@ -124,13 +126,15 @@ fun HomeScreen(viewModel: HomeViewModel) {
                 val hero = current.sections.indexOfFirst { section -> section.items.none { it is YtTrack } }
                 current.sections.forEachIndexed { index, section ->
                     item(key = "header$index", contentType = "header") {
-                        SectionHeader(section.title, Modifier.padding(horizontal = PagePadding), top = if (index == 0) 14.dp else 38.dp)
+                        SectionHeader(section.title, Modifier.padding(horizontal = PagePadding).cascade(index * 2), top = if (index == 0) 14.dp else 38.dp)
                     }
                     item(key = "section$index", contentType = "section") {
-                        when {
-                            section.items.all { it is YtTrack } -> QuickPicks(section.items.filterIsInstance<YtTrack>())
-                            index == hero -> HeroRow(section.items)
-                            else -> Shelf(section.items)
+                        Box(Modifier.cascade(index * 2 + 1)) {
+                            when {
+                                section.items.all { it is YtTrack } -> QuickPicks(section.items.filterIsInstance<YtTrack>())
+                                index == hero -> HeroRow(section.items)
+                                else -> Shelf(section.items)
+                            }
                         }
                     }
                 }
@@ -163,24 +167,25 @@ private fun HeroRow(items: List<YtItem>) {
 }
 
 @Composable
-private fun HeroCard(item: YtItem) {
+private fun HeroCard(item: YtItem, modifier: Modifier = Modifier) {
     val actions = LocalActions.current
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
     val zoom by animateFloatAsState(if (hovered) 1.04f else 1f, spring(dampingRatio = 1f, stiffness = 260f), label = "zoom")
     val tint = rememberPlayerColors(item.thumbnail, stiffness = 300f).base
+    val playReveal by animateFloatAsState(if (hovered && item !is YtArtist) 1f else 0f, AmMotion.enter(AmMotion.Quick), label = "heroPlay")
     Box(
-        Modifier
-            .size(300.dp, 388.dp)
+        modifier
+            .size(332.dp, 440.dp)
             .hoverable(source)
             .onSecondaryClick { at -> actions.menu(item, at, emptyList()) }
             .pressable(scale = 0.98f, label = item.title, source = source) { actions.open(item) }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(20.dp))
             .drawBehind { drawRect(tint) },
     ) {
         Cover(
             url = item.thumbnail,
-            modifier = Modifier.size(300.dp).graphicsLayer {
+            modifier = Modifier.size(332.dp).graphicsLayer {
                 scaleX = zoom
                 scaleY = zoom
             },
@@ -200,13 +205,18 @@ private fun HeroCard(item: YtItem) {
             AmText(item.title, style = AmTheme.type.section, color = Color.White, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
             if (item.subtitle.isNotBlank()) AmText(item.subtitle, style = AmTheme.type.subhead, color = Color(0xB3FFFFFF), maxLines = 1)
         }
-        if (item !is YtArtist) {
+        if (playReveal > 0.01f) {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
                     .padding(14.dp)
                     .size(38.dp)
-                    .graphicsLayer { alpha = if (hovered) 1f else 0f }
+                    .graphicsLayer {
+                        alpha = playReveal
+                        val s = 0.75f + 0.25f * playReveal
+                        scaleX = s
+                        scaleY = s
+                    }
                     .pressable(scale = 0.88f, label = tr("Écouter", "Play")) { actions.playItem(item) }
                     .clip(CircleShape)
                     .background(Color(0x66000000)),
@@ -264,7 +274,7 @@ fun MoodTile(mood: YtMood, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val glow by animateFloatAsState(if (hovered) 1f else 0f, spring(stiffness = 500f), label = "glow")
     Box(
         modifier
-            .height(92.dp)
+            .height(108.dp)
             .hoverable(source)
             .pressable(scale = 0.97f, label = mood.title, source = source, onClick = onClick)
             .clip(RoundedCornerShape(12.dp))
@@ -283,7 +293,7 @@ private fun HomeSkeleton() {
         Box(Modifier.width(200.dp).height(22.dp).shimmer(RoundedCornerShape(7.dp)))
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            repeat(4) { Box(Modifier.size(300.dp, 388.dp).shimmer(RoundedCornerShape(14.dp))) }
+            repeat(4) { Box(Modifier.size(332.dp, 440.dp).shimmer(RoundedCornerShape(20.dp))) }
         }
         Spacer(Modifier.height(40.dp))
         Box(Modifier.width(240.dp).height(22.dp).shimmer(RoundedCornerShape(7.dp)))

@@ -1,7 +1,6 @@
 package app.ammusic.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
@@ -44,6 +43,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import kotlin.math.roundToInt
 
@@ -102,7 +102,7 @@ fun MenuHost(request: MenuRequest?, onDismiss: () -> Unit) {
 @Composable
 private fun Anchored(at: Offset, below: Boolean, flipFrom: Float? = null, content: @Composable () -> Unit) {
     val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 1f, stiffness = 1600f)) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, AmMotion.enter(AmMotion.Quick)) }
     Layout(
         content = content,
         modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -130,9 +130,9 @@ private fun Anchored(at: Offset, below: Boolean, flipFrom: Float? = null, conten
 @Composable
 private fun MenuPanel(entries: List<MenuEntry>, onDismiss: () -> Unit, onSubmenu: (MenuEntry.Submenu?, Rect?) -> Unit) {
     val colors = AmTheme.colors
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     val appear = remember { Animatable(0.96f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 1400f)) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, AmMotion.enter(220)) }
     Column(
         Modifier
             .width(248.dp)

@@ -1,7 +1,6 @@
 package app.ammusic.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +37,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.tr
 
@@ -58,7 +58,7 @@ fun PromptHost(request: PromptRequest?, onDismiss: () -> Unit) {
     val current = request ?: return
     val colors = AmTheme.colors
     val appear = remember(current) { Animatable(0f) }
-    LaunchedEffect(current) { appear.animateTo(1f, spring(dampingRatio = 0.84f, stiffness = 520f)) }
+    LaunchedEffect(current) { appear.animateTo(1f, AmMotion.enter(AmMotion.Medium)) }
     var text by remember(current) { mutableStateOf(current.initial.orEmpty()) }
     val focus = remember { FocusRequester() }
     val valid = current.initial == null || text.isNotBlank()

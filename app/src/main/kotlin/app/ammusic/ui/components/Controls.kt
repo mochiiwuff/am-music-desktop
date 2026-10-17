@@ -3,6 +3,7 @@ package app.ammusic.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollbarStyle
@@ -58,12 +59,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 
 @Composable
 fun SegmentedControl(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val colors = AmTheme.colors
-    val position by animateFloatAsState(selected.toFloat(), spring(dampingRatio = 0.82f, stiffness = 520f), label = "segment")
+    val position by animateFloatAsState(selected.toFloat(), AmMotion.settle(), label = "segment")
     val pill = if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White
     Row(
         modifier
@@ -94,7 +96,7 @@ fun SegmentedControl(options: List<String>, selected: Int, modifier: Modifier = 
 fun Switch(checked: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val colors = AmTheme.colors
     val position by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 520f), label = "switch")
-    val track by animateColorAsState(if (checked) colors.accent else colors.text.copy(alpha = 0.16f), spring(stiffness = 700f), label = "track")
+    val track by animateColorAsState(if (checked) colors.accent else colors.text.copy(alpha = 0.16f), AmMotion.enter(AmMotion.Quick), label = "track")
     Box(
         modifier
             .size(width = 38.dp, height = 22.dp)
@@ -125,6 +127,7 @@ fun ThinSlider(
     thin: Dp = 4.dp,
     thick: Dp = 6.dp,
     knob: Boolean = true,
+    animate: Boolean = false,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var local by remember { mutableFloatStateOf(value) }
@@ -135,7 +138,12 @@ fun ThinSlider(
     val active = dragging || hovered
     val thickness by animateDpAsState(if (active) thick else thin, spring(dampingRatio = 0.86f, stiffness = 700f), label = "thickness")
     val knobScale by animateFloatAsState(if (active && knob) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 700f), label = "knob")
-    val shown = if (dragging) local else value.coerceIn(0f, 1f)
+    val target = value.coerceIn(0f, 1f)
+    val shown by animateFloatAsState(
+        targetValue = if (dragging) local else target,
+        animationSpec = if (!animate || dragging) snap() else AmMotion.enter(AmMotion.Quick),
+        label = "sliderFill",
+    )
 
     Canvas(
         modifier
@@ -211,7 +219,7 @@ fun AmTextField(
     val colors = AmTheme.colors
     var focused by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { if (focused) TextFocus.changed(false) } }
-    val border by animateColorAsState(if (focused) colors.accent.copy(alpha = 0.7f) else Color.Transparent, spring(stiffness = 800f), label = "fieldBorder")
+    val border by animateColorAsState(if (focused) colors.accent.copy(alpha = 0.7f) else Color.Transparent, AmMotion.hover(), label = "fieldBorder")
     Row(
         modifier
             .height(height)

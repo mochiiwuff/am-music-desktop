@@ -70,6 +70,7 @@ import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.library.storageSize
 import app.ammusic.ui.theme.AccentChoices
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.stream.AudioQuality
 import app.ammusic.youtube.tr
@@ -332,9 +333,9 @@ private fun Group(title: String, footer: String? = null, content: @Composable Co
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(colors.surface)
-                .border(0.5.dp, colors.hairline, RoundedCornerShape(12.dp)),
+                .border(0.5.dp, colors.hairline, RoundedCornerShape(16.dp)),
             content = content,
         )
         if (footer != null) AmText(footer, style = AmTheme.type.footnote, color = colors.textSecondary, modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp))
@@ -387,13 +388,13 @@ private fun AccountCard(name: String?, email: String?, avatar: String?, onSignIn
     val colors = AmTheme.colors
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
-    val background by animateColorAsState(if (hovered) colors.surfaceHigh else colors.surface, spring(stiffness = 900f), label = "account")
+    val background by animateColorAsState(if (hovered) colors.surfaceHigh else colors.surface, AmMotion.hover(), label = "account")
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(background)
-            .border(0.5.dp, colors.hairline, RoundedCornerShape(14.dp))
+            .border(0.5.dp, colors.hairline, RoundedCornerShape(20.dp))
             .hoverable(source)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,

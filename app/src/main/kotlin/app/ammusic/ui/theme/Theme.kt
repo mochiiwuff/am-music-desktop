@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
@@ -45,18 +46,18 @@ data class AmColors(
 )
 
 private fun darkColors(accent: Color) = AmColors(
-    background = Color(0xFF0B0A0C),
-    sidebar = Color(0xFF131115),
-    surface = Color(0xFF18161A),
-    surfaceHigh = Color(0xFF232026),
-    text = Color(0xFFF6F3F4),
-    textSecondary = Color(0xFFA7A2AA),
-    textTertiary = Color(0xFF6F6A73),
-    hairline = Color(0x17FFFFFF),
+    background = Color(0xFF0C0C0E),
+    sidebar = Color(0xFF141416),
+    surface = Color(0xFF1C1C1E),
+    surfaceHigh = Color(0xFF2C2C2E),
+    text = Color(0xFFF5F5F7),
+    textSecondary = Color(0xFFAEAEB2),
+    textTertiary = Color(0xFF6E6E73),
+    hairline = Color(0x1AFFFFFF),
     accent = accent,
-    glass = Color(0xFF16141A),
-    hover = Color(0x0FFFFFFF),
-    selection = Color(0x1CFFFFFF),
+    glass = Color(0xFF161618),
+    hover = Color(0x14FFFFFF),
+    selection = Color(0x24FFFFFF),
     isDark = true,
 )
 
@@ -105,17 +106,26 @@ data class AmType(
 )
 
 private val Type = AmType(
-    hero = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-0.035).em),
-    largeTitle = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.03).em),
-    title = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 29.sp, letterSpacing = (-0.028).em),
-    section = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.022).em),
-    headline = TextStyle(fontFamily = InterText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.012).em),
-    body = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = (-0.01).em),
-    subhead = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.006).em),
-    footnote = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.em),
-    caption = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.01.em),
-    label = TextStyle(fontFamily = InterText, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.02.em),
+    hero = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.ExtraBold, fontSize = 56.sp, lineHeight = 60.sp, letterSpacing = (-0.045).em),
+    largeTitle = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.038).em),
+    title = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.032).em),
+    section = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.026).em),
+    headline = TextStyle(fontFamily = InterText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.014).em),
+    body = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = (-0.011).em),
+    subhead = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.008).em),
+    footnote = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.em),
+    caption = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.01.em),
+    label = TextStyle(fontFamily = InterText, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
 )
+
+object AmShape {
+    val nav = 10.dp
+    val control = 12.dp
+    val art = 14.dp
+    val card = 16.dp
+    val hero = 20.dp
+    val sheet = 22.dp
+}
 
 private val LocalColors = staticCompositionLocalOf { darkColors(AccentChoices.first()) }
 

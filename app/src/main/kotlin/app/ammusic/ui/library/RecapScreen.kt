@@ -56,7 +56,7 @@ import app.ammusic.ui.components.SegmentedControl
 import app.ammusic.ui.components.TileCoverSize
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
-import app.ammusic.ui.player.PlayerBackdrop
+import app.ammusic.ui.player.ArtworkWash
 import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtTrack
@@ -168,7 +168,7 @@ private fun Hero(recap: Recap, period: RecapPeriod, modifier: Modifier) {
         RecapPeriod.All -> tr("depuis le début", "since the start")
     }
     Box(modifier.shadow(20.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x40000000), spotColor = Color(0x59000000)).clip(RoundedCornerShape(22.dp))) {
-        PlayerBackdrop(palette, Modifier.fillMaxSize())
+        ArtworkWash(recap.tracks.firstOrNull()?.track?.thumbnail, palette, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().padding(26.dp), verticalArrangement = Arrangement.SpaceBetween) {
             AmText(
                 text = tr("Minutes d'écoute", "Minutes listened").uppercase(),

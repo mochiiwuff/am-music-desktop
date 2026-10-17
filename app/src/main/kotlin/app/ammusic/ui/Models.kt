@@ -185,7 +185,7 @@ class SearchModel(private val repository: MusicRepository, private val history: 
     fun submit(query: String = _state.value.query) {
         if (query.isBlank()) return
         typed.value = query
-        _state.update { it.copy(query = query) }
+        _state.update { it.copy(query = query, suggestions = emptyList()) }
         launchSearch(query.trim(), remember = true)
     }
 

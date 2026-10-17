@@ -1,19 +1,12 @@
 package app.ammusic.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.LocalScrollbarStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +36,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -56,10 +51,14 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -79,6 +78,7 @@ import app.ammusic.ui.components.LocalAccount
 import app.ammusic.ui.components.LocalActions
 import app.ammusic.ui.components.LocalCanGoBack
 import app.ammusic.ui.components.LocalDownloads
+import app.ammusic.ui.components.LocalEntrance
 import app.ammusic.ui.components.LocalHazeState
 import app.ammusic.ui.components.LocalLiked
 import app.ammusic.ui.components.LocalNowPlaying
@@ -89,7 +89,9 @@ import app.ammusic.ui.components.PromptHost
 import app.ammusic.ui.components.PromptRequest
 import app.ammusic.ui.components.TextFocus
 import app.ammusic.ui.components.glass
+import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
+import app.ammusic.ui.components.rememberEntrance
 import app.ammusic.ui.components.scrollbarStyle
 import app.ammusic.ui.detail.ArtistScreen
 import app.ammusic.ui.detail.ArtistViewModel
@@ -121,6 +123,7 @@ import app.ammusic.ui.shell.SidebarWidth
 import app.ammusic.ui.shell.TopBar
 import app.ammusic.ui.shell.accountMenu
 import app.ammusic.ui.theme.AccentChoices
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
@@ -140,7 +143,8 @@ class AppUi {
     var menu by mutableStateOf<MenuRequest?>(null)
     var prompt by mutableStateOf<PromptRequest?>(null)
     var login by mutableStateOf(false)
-    var searchFocused by mutableStateOf(false)
+    var suggesting by mutableStateOf(false)
+    var suggestionBounds: Rect? = null
     var pointer = Offset.Zero
     val searchFocus = FocusRequester()
     var navigator: NavHostController? = null
@@ -252,6 +256,7 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             event.changes.firstOrNull()?.let { ui.pointer = it.position }
                             if (event.type == PointerEventType.Press && event.button == PointerButton.Back && nav.previousBackStackEntry != null) nav.popBackStack()
+                            if (event.type == PointerEventType.Press && ui.suggesting && ui.suggestionBounds?.contains(ui.pointer) != true) ui.suggesting = false
                         }
                     }
                 },
@@ -263,12 +268,16 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
                     query = search.query,
                     searchFocus = ui.searchFocus,
                     playlists = playlists,
-                    onQuery = graph.searchModel::onQuery,
+                    onQuery = { query ->
+                        ui.suggesting = true
+                        graph.searchModel.onQuery(query)
+                    },
                     onSubmit = {
+                        ui.suggesting = false
                         graph.searchModel.submit()
                         nav.navigate(SearchRoute) { launchSingleTop = true }
                     },
-                    onSearchFocus = { ui.searchFocused = it },
+                    onSearchFocus = { ui.suggesting = it },
                     onPlace = { go(nav, it) },
                     onPlaylist = { playlist -> openItem(nav, graph, playlist) },
                     onPlaylistMenu = { playlist, at -> actions.menu(playlist, at, emptyList()) },
@@ -288,11 +297,9 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
                     Row(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(1f).fillMaxHeight().hazeSource(haze)) {
-                            CompositionLocalProvider(LocalCanGoBack provides (place == Place.Other)) {
-                                Routes(nav, graph, window)
-                            }
+                            Routes(nav, graph, window)
                         }
-                        val width by animateDpAsState(if (ui.panel != null) PanelWidth else 0.dp, spring(dampingRatio = 0.9f, stiffness = 420f), label = "panel")
+                        val width by animateDpAsState(if (ui.panel != null) PanelWidth else 0.dp, AmMotion.settle(), label = "panel")
                         if (width > 0.dp) {
                             Box(
                                 Modifier
@@ -314,23 +321,21 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
                         onExpand = { ui.fullscreen = true },
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .glass(RectangleShape, tintAlpha = 0.78f, base = colors.background)
+                            .glass(RectangleShape, tintAlpha = 0.72f, base = colors.background)
                             .drawBehind { drawLine(colors.hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f) },
                     )
                     NoticeHost(graph.libraryModel.notices, Modifier.align(Alignment.BottomCenter))
                 }
             }
-            AnimatedVisibility(
-                visible = ui.fullscreen,
-                enter = fadeIn(spring(stiffness = 500f)) + slideInVertically(spring(dampingRatio = 0.9f, stiffness = 380f)) { it / 8 } + scaleIn(spring(dampingRatio = 0.9f, stiffness = 380f), 0.98f),
-                exit = fadeOut(spring(stiffness = 700f)) + slideOutVertically(spring(dampingRatio = 1f, stiffness = 520f)) { it / 10 } + scaleOut(spring(stiffness = 520f), 0.98f),
-            ) {
+            AnimatedVisibility(visible = ui.fullscreen, enter = AmMotion.playerEnter(), exit = AmMotion.playerExit()) {
                 NowPlaying(graph.playerModel, onClose = { ui.fullscreen = false })
             }
             Suggestions(
-                visible = ui.searchFocused && search.query.isNotBlank() && search.suggestions.isNotEmpty(),
+                visible = ui.suggesting && search.query.isNotBlank() && search.suggestions.isNotEmpty(),
                 suggestions = search.suggestions,
+                onBounds = { ui.suggestionBounds = it },
                 onPick = { query ->
+                    ui.suggesting = false
                     graph.searchModel.submit(query)
                     nav.navigate(SearchRoute) { launchSingleTop = true }
                 },
@@ -347,69 +352,90 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
     }
 }
 
-@Composable
-private fun Routes(nav: NavHostController, graph: AppGraph, window: ComposeWindow?) {
-    NavHost(
-        navController = nav,
-        startDestination = HomeRoute,
-        enterTransition = { fadeIn(tween(200)) + slideInHorizontally(spring(dampingRatio = 1f, stiffness = 520f)) { it / 30 } },
-        exitTransition = { fadeOut(tween(120)) },
-        popEnterTransition = { fadeIn(tween(200)) + slideInHorizontally(spring(dampingRatio = 1f, stiffness = 520f)) { -it / 30 } },
-        popExitTransition = { fadeOut(tween(120)) },
-    ) {
-        composable<HomeRoute> { HomeScreen(viewModel { HomeViewModel(graph.music, graph.account) }) }
-        composable<ExploreRoute> { ExploreScreen(viewModel { ExploreViewModel(graph.music) }) }
-        composable<SearchRoute> { SearchScreen(graph.searchModel) }
-        composable<CollectionRoute> { entry ->
-            val route = entry.toRoute<CollectionRoute>()
-            CollectionScreen(viewModel { CollectionViewModel(route, graph.music, graph.library) })
-        }
-        composable<ArtistRoute> { entry ->
-            val route = entry.toRoute<ArtistRoute>()
-            ArtistScreen(viewModel { ArtistViewModel(route, graph.music, graph.library) })
-        }
-        composable<BrowseRoute> { entry ->
-            val route = entry.toRoute<BrowseRoute>()
-            BrowseScreen(viewModel { BrowseViewModel(route, graph.music) })
-        }
-        composable<LibraryRoute> { entry -> LibraryScreen(entry.toRoute<LibraryRoute>().kind, graph.libraryModel) }
-        composable<RecapRoute> { RecapScreen(viewModel { RecapViewModel(graph.library) }) }
-        composable<AddSongsRoute> { entry ->
-            val route = entry.toRoute<AddSongsRoute>()
-            AddSongsScreen(viewModel { AddSongsViewModel(route, graph.library, graph.music) })
-        }
-        composable<SettingsRoute> {
-            SettingsScreen(viewModel { SettingsViewModel(graph.player, graph.library, graph.downloads, graph.cache, graph.backup, graph.account) }, window)
-        }
-        composable<EqualizerRoute> { EqualizerScreen() }
+private fun NavBackStackEntry.isTopLevel(): Boolean = destination.let {
+    it.hasRoute<HomeRoute>() || it.hasRoute<ExploreRoute>() || it.hasRoute<SearchRoute>() ||
+        it.hasRoute<LibraryRoute>() || it.hasRoute<RecapRoute>() || it.hasRoute<SettingsRoute>()
+}
+
+private inline fun <reified T : Any> NavGraphBuilder.screen(noinline content: @Composable (NavBackStackEntry) -> Unit) {
+    composable<T> { entry ->
+        CompositionLocalProvider(LocalEntrance provides rememberEntrance(), LocalCanGoBack provides !entry.isTopLevel()) { content(entry) }
     }
 }
 
 @Composable
-private fun Suggestions(visible: Boolean, suggestions: List<String>, onPick: (String) -> Unit) {
+private fun Routes(nav: NavHostController, graph: AppGraph, window: ComposeWindow?) {
+    val density = LocalDensity.current
+    NavHost(
+        navController = nav,
+        startDestination = HomeRoute,
+        enterTransition = { AmMotion.screenEnter(density, deeper = if (targetState.isTopLevel()) null else true) },
+        exitTransition = { AmMotion.screenExit() },
+        popEnterTransition = { AmMotion.screenEnter(density, deeper = if (initialState.isTopLevel()) null else false) },
+        popExitTransition = { AmMotion.screenExit() },
+    ) {
+        screen<HomeRoute> { HomeScreen(viewModel { HomeViewModel(graph.music, graph.account) }) }
+        screen<ExploreRoute> { ExploreScreen(viewModel { ExploreViewModel(graph.music) }) }
+        screen<SearchRoute> { SearchScreen(graph.searchModel) }
+        screen<CollectionRoute> { entry ->
+            val route = entry.toRoute<CollectionRoute>()
+            CollectionScreen(viewModel { CollectionViewModel(route, graph.music, graph.library) })
+        }
+        screen<ArtistRoute> { entry ->
+            val route = entry.toRoute<ArtistRoute>()
+            ArtistScreen(viewModel { ArtistViewModel(route, graph.music, graph.library) })
+        }
+        screen<BrowseRoute> { entry ->
+            val route = entry.toRoute<BrowseRoute>()
+            BrowseScreen(viewModel { BrowseViewModel(route, graph.music) })
+        }
+        screen<LibraryRoute> { entry -> LibraryScreen(entry.toRoute<LibraryRoute>().kind, graph.libraryModel) }
+        screen<RecapRoute> { RecapScreen(viewModel { RecapViewModel(graph.library) }) }
+        screen<AddSongsRoute> { entry ->
+            val route = entry.toRoute<AddSongsRoute>()
+            AddSongsScreen(viewModel { AddSongsViewModel(route, graph.library, graph.music) })
+        }
+        screen<SettingsRoute> {
+            SettingsScreen(viewModel { SettingsViewModel(graph.player, graph.library, graph.downloads, graph.cache, graph.backup, graph.account) }, window)
+        }
+        screen<EqualizerRoute> { EqualizerScreen() }
+    }
+}
+
+@Composable
+private fun Suggestions(visible: Boolean, suggestions: List<String>, onBounds: (Rect) -> Unit, onPick: (String) -> Unit) {
     val colors = AmTheme.colors
-    AnimatedVisibility(visible, enter = fadeIn(spring(stiffness = 900f)), exit = fadeOut(spring(stiffness = 900f))) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = AmMotion.overlayEnter(),
+        exit = AmMotion.overlayExit(),
+        modifier = Modifier.offset(x = 14.dp, y = 52.dp),
+    ) {
         Column(
             Modifier
-                .offset(x = 14.dp, y = 50.dp)
-                .width(SidebarWidth + 60.dp)
-                .shadow(20.dp, RoundedCornerShape(10.dp))
-                .clip(RoundedCornerShape(10.dp))
+                .width(SidebarWidth - 28.dp)
+                .onGloballyPositioned { onBounds(it.boundsInWindow()) }
+                .shadow(24.dp, RoundedCornerShape(12.dp), ambientColor = Color(0x59000000), spotColor = Color(0x73000000))
+                .clip(RoundedCornerShape(12.dp))
                 .background(colors.surfaceHigh)
-                .border(0.5.dp, colors.hairline, RoundedCornerShape(10.dp))
+                .border(0.5.dp, colors.hairline, RoundedCornerShape(12.dp))
                 .padding(5.dp),
         ) {
             suggestions.take(8).forEach { suggestion ->
+                val source = remember(suggestion) { MutableInteractionSource() }
+                val hovered = source.hovered()
+                val background by animateColorAsState(if (hovered) colors.hover else Color.Transparent, AmMotion.hover(), label = "suggestion")
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(30.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .pressable(scale = 0.99f) { onPick(suggestion) }
+                        .height(32.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(background)
+                        .pressable(scale = 1f, source = source) { onPick(suggestion) }
                         .padding(horizontal = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AmIcon(AmIcons.Search, tint = colors.textTertiary, size = 13.dp)
+                    AmIcon(AmIcons.Search, tint = colors.textTertiary, size = 14.dp)
                     AmText(suggestion, style = AmTheme.type.subhead, maxLines = 1, modifier = Modifier.padding(start = 9.dp))
                 }
             }
@@ -474,6 +500,10 @@ fun AppUi.handleKey(event: KeyEvent, graph: AppGraph): Boolean {
         event.key == Key.Escape -> when {
             menu != null -> {
                 menu = null
+                true
+            }
+            suggesting -> {
+                suggesting = false
                 true
             }
             fullscreen -> {

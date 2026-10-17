@@ -1,7 +1,6 @@
 package app.ammusic.ui.search
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -54,6 +53,7 @@ import app.ammusic.ui.components.caption
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.pressable
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtArtist
 import app.ammusic.youtube.model.YtItem
@@ -173,12 +173,12 @@ private fun FilterBar(selected: YtSearchFilter?, onSelect: (YtSearchFilter?) -> 
                     hovered -> colors.selection
                     else -> colors.text.copy(alpha = 0.07f)
                 },
-                spring(stiffness = 900f),
+                AmMotion.hover(),
                 label = "filter",
             )
             Box(
                 Modifier
-                    .height(30.dp)
+                    .height(34.dp)
                     .hoverable(source)
                     .pressable(scale = 0.95f, label = label, source = source) { onSelect(filter) }
                     .clip(CircleShape)
@@ -203,15 +203,15 @@ private fun TopResults(items: List<YtItem>) {
         val hovered = source.hovered()
         Column(
             Modifier
-                .width(340.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .width(380.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(if (hovered) colors.surfaceHigh else colors.surface)
                 .hoverable(source)
                 .onSecondaryClick { at -> actions.menu(first, at, emptyList()) }
                 .pressable(scale = 0.98f, source = source) { actions.open(first) }
                 .padding(20.dp),
         ) {
-            Cover(first.thumbnail, Modifier.size(112.dp), corner = 8.dp, circle = first is YtArtist, elevated = true)
+            Cover(first.thumbnail, Modifier.size(168.dp), corner = 16.dp, circle = first is YtArtist, elevated = true)
             AmText(first.title, style = AmTheme.type.title, maxLines = 2, modifier = Modifier.padding(top = 16.dp))
             AmText(first.caption(), style = AmTheme.type.subhead, color = colors.textSecondary, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
             if (first !is YtArtist) {

@@ -6,7 +6,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,6 +52,7 @@ import app.ammusic.ui.components.AmIcon
 import app.ammusic.ui.components.AmIcons
 import app.ammusic.ui.components.AmText
 import app.ammusic.ui.components.PillButton
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.Log
 import app.ammusic.youtube.tr
@@ -69,7 +69,7 @@ fun LoginDialog(account: AccountStore, onDone: (Boolean) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
     val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.84f, stiffness = 520f)) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, AmMotion.enter(AmMotion.Medium)) }
     val start = {
         step = Step.Waiting
         error = null
@@ -121,7 +121,7 @@ fun LoginDialog(account: AccountStore, onDone: (Boolean) -> Unit) {
                 AmIcon(AmIcons.User, tint = Color.White, size = 32.dp)
             }
             Spacer(Modifier.height(18.dp))
-            AnimatedContent(step, transitionSpec = { fadeIn(spring(stiffness = 500f)) togetherWith fadeOut(spring(stiffness = 800f)) }, label = "login") { current ->
+            AnimatedContent(step, transitionSpec = { fadeIn(AmMotion.enter(AmMotion.Medium, delay = 60)) togetherWith fadeOut(AmMotion.exit(120)) }, label = "login") { current ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AmText(
                         text = when (current) {

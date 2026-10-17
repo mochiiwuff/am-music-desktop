@@ -1,5 +1,6 @@
 package app.ammusic.ui.library
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import app.ammusic.ui.components.PagePadding
 import app.ammusic.ui.components.PillButton
 import app.ammusic.ui.components.PromptRequest
 import app.ammusic.ui.components.TrackRow
+import app.ammusic.ui.components.cascade
 import app.ammusic.ui.components.fullWidth
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
@@ -132,6 +134,7 @@ fun LibraryScreen(kind: String, model: LibraryModel) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrackPage(
     title: String,
@@ -162,7 +165,7 @@ private fun TrackPage(
             item(key = "none") { EmptyState(AmIcons.Search, tr("Aucun titre ne correspond", "No matching songs")) }
         }
         itemsIndexed(shown, key = { _, track -> track.id }, contentType = { _, _ -> "track" }) { index, track ->
-            TrackRow(track, Modifier.padding(horizontal = PagePadding - 10.dp)) { actions.playAll(shown, index, null) }
+            TrackRow(track, Modifier.padding(horizontal = PagePadding - 10.dp).cascade(index).animateItem()) { actions.playAll(shown, index, null) }
         }
     }
 }
@@ -177,7 +180,7 @@ private fun <T : YtItem> TilePage(title: String, items: List<T>, icon: ImageVect
         if (items.isEmpty()) {
             fullWidth("empty") { EmptyState(icon, tr("Rien pour l'instant", "Nothing yet"), text = empty) }
         }
-        items(shown, key = { it.key }) { item -> ItemTile(item) }
+        itemsIndexed(shown, key = { _, item -> item.key }) { index, item -> ItemTile(item, Modifier.cascade(index)) }
     }
 }
 
@@ -193,7 +196,7 @@ private fun PlaylistsPage(model: LibraryModel) {
         if (query.isBlank()) {
             item(key = "new") { NewPlaylistTile { actions.newPlaylist(emptyList()) } }
         }
-        items(shown, key = { it.key }) { item -> ItemTile(item) }
+        itemsIndexed(shown, key = { _, item -> item.key }) { index, item -> ItemTile(item, Modifier.cascade(index)) }
     }
 }
 
@@ -204,7 +207,7 @@ private fun NewPlaylistTile(onClick: () -> Unit) {
     val hovered = source.hovered()
     Column(Modifier.hoverable(source).pressable(scale = 0.97f, label = tr("Nouvelle playlist", "New playlist"), source = source, onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(if (hovered) colors.surfaceHigh else colors.surface),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(if (hovered) colors.surfaceHigh else colors.surface),
             contentAlignment = Alignment.Center,
         ) {
             AmIcon(AmIcons.Plus, tint = colors.accent, size = 34.dp)

@@ -1,15 +1,13 @@
 package app.ammusic.ui.shell
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -43,6 +41,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -52,6 +51,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.ammusic.data.UserSettings
@@ -60,7 +61,6 @@ import app.ammusic.playback.RepeatMode
 import app.ammusic.ui.ArtistRoute
 import app.ammusic.ui.CollectionRoute
 import app.ammusic.ui.PlayerModel
-import app.ammusic.ui.components.AmIcon
 import app.ammusic.ui.components.AmIcons
 import app.ammusic.ui.components.AmText
 import app.ammusic.ui.components.Cover
@@ -76,10 +76,11 @@ import app.ammusic.ui.components.onWheel
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.player.PlayPauseIcon
 import app.ammusic.ui.player.formatTime
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.tr
 
-val TopBarHeight = 64.dp
+val TopBarHeight = 66.dp
 
 enum class Panel { Lyrics, Queue }
 
@@ -87,16 +88,16 @@ enum class Panel { Lyrics, Queue }
 fun TopBar(player: PlayerModel, panel: Panel?, onPanel: (Panel) -> Unit, onExpand: () -> Unit, modifier: Modifier = Modifier) {
     val state by player.state.collectAsState()
     Row(
-        modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = 16.dp),
+        modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Transport(player, state, Modifier.width(212.dp))
-        Box(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-            Lcd(player, state, onExpand, Modifier.widthIn(max = 640.dp).fillMaxWidth())
+        Transport(player, state, Modifier.width(200.dp))
+        Box(Modifier.weight(1f).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+            Lcd(player, state, onExpand, Modifier.widthIn(max = 520.dp).fillMaxWidth())
         }
-        Row(Modifier.width(212.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            VolumeControl(player, Modifier.width(128.dp))
-            Spacer(Modifier.width(6.dp))
+        Row(Modifier.width(200.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            VolumeControl(player, Modifier.width(118.dp))
+            Spacer(Modifier.width(4.dp))
             IconButton(AmIcons.Lyrics, tr("Paroles", "Lyrics"), { onPanel(Panel.Lyrics) }, tint = if (panel == Panel.Lyrics) AmTheme.colors.accent else AmTheme.colors.textSecondary, active = panel == Panel.Lyrics)
             IconButton(AmIcons.Queue, tr("À suivre", "Up next"), { onPanel(Panel.Queue) }, tint = if (panel == Panel.Queue) AmTheme.colors.accent else AmTheme.colors.textSecondary, active = panel == Panel.Queue)
         }
@@ -107,18 +108,18 @@ fun TopBar(player: PlayerModel, panel: Panel?, onPanel: (Panel) -> Unit, onExpan
 private fun Transport(player: PlayerModel, state: PlayerState, modifier: Modifier) {
     val colors = AmTheme.colors
     val controller = player.controller
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
         ModeButton(AmIcons.Shuffle, tr("Lecture aléatoire", "Shuffle"), state.shuffle, controller::toggleShuffle)
-        IconButton(AmIcons.Previous, tr("Précédent", "Previous"), controller::previous, iconSize = 20.dp, size = 36.dp, enabled = state.track != null)
+        IconButton(AmIcons.Previous, tr("Précédent", "Previous"), controller::previous, iconSize = 18.dp, size = 34.dp, enabled = state.track != null)
         Tooltip(if (state.isPlaying) tr("Pause", "Pause") else tr("Lecture", "Play")) {
             Box(
-                Modifier.size(42.dp).pressable(scale = 0.86f, enabled = state.track != null, onClick = controller::toggle),
+                Modifier.size(40.dp).pressable(scale = 0.94f, enabled = state.track != null, onClick = controller::toggle),
                 contentAlignment = Alignment.Center,
             ) {
-                PlayPauseIcon(playing = state.isPlaying, color = if (state.track != null) colors.text else colors.textTertiary, size = 26.dp)
+                PlayPauseIcon(playing = state.isPlaying, color = if (state.track != null) colors.text else colors.textTertiary, size = 24.dp)
             }
         }
-        IconButton(AmIcons.Next, tr("Suivant", "Next"), controller::next, iconSize = 20.dp, size = 36.dp, enabled = state.hasNext)
+        IconButton(AmIcons.Next, tr("Suivant", "Next"), controller::next, iconSize = 18.dp, size = 34.dp, enabled = state.hasNext)
         ModeButton(
             icon = if (state.repeat == RepeatMode.One) AmIcons.RepeatOne else AmIcons.Repeat,
             label = when (state.repeat) {
@@ -134,15 +135,15 @@ private fun Transport(player: PlayerModel, state: PlayerState, modifier: Modifie
 
 @Composable
 fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit, tint: Color = AmTheme.colors.textSecondary, accent: Color = AmTheme.colors.accent) {
-    val color by animateColorAsState(if (active) accent else tint, spring(stiffness = 700f), label = "mode")
-    val dot by animateFloatAsState(if (active) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 700f), label = "dot")
+    val color by animateColorAsState(if (active) accent else tint, AmMotion.hover(), label = "mode")
+    val dot by animateFloatAsState(if (active) 1f else 0f, AmMotion.bounce(), label = "dot")
     Box(contentAlignment = Alignment.Center) {
-        IconButton(icon, label, onClick, tint = color, iconSize = 16.dp, size = 32.dp)
+        IconButton(icon, label, onClick, tint = color, iconSize = 15.dp, size = 30.dp)
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 1.dp)
-                .size(4.dp)
+                .size(3.5.dp)
                 .graphicsLayer {
                     scaleX = dot
                     scaleY = dot
@@ -158,70 +159,77 @@ fun ModeButton(icon: ImageVector, label: String, active: Boolean, onClick: () ->
 private fun Lcd(player: PlayerModel, state: PlayerState, onExpand: () -> Unit, modifier: Modifier) {
     val colors = AmTheme.colors
     val actions = LocalActions.current
+    val density = LocalDensity.current
     val track = state.track
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
+    val shell by animateColorAsState(
+        when {
+            track == null -> colors.text.copy(alpha = if (colors.isDark) 0.04f else 0.035f)
+            hovered -> colors.text.copy(alpha = if (colors.isDark) 0.09f else 0.07f)
+            else -> colors.text.copy(alpha = if (colors.isDark) 0.06f else 0.045f)
+        },
+        AmMotion.hover(),
+        label = "lcdShell",
+    )
+    val heart by animateFloatAsState(if (track != null && (hovered || state.liked)) 1f else 0f, AmMotion.enter(AmMotion.Quick), label = "lcdHeart")
     Box(
         modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(colors.text.copy(alpha = if (colors.isDark) 0.05f else 0.04f))
-            .border(0.5.dp, colors.hairline, RoundedCornerShape(9.dp))
+            .height(56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(shell)
             .hoverable(source)
             .onSecondaryClick { at -> track?.let { actions.menu(it, at, emptyList()) } },
     ) {
-        if (track == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                AmIcon(AmIcons.Song, tint = colors.textTertiary, size = 20.dp)
+        Crossfade(track == null, animationSpec = AmMotion.enter(AmMotion.Medium), label = "lcdEmpty") { empty ->
+            if (empty) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AmText(tr("Aucune lecture", "Not playing"), style = AmTheme.type.footnote, color = colors.textTertiary)
+                }
+                return@Crossfade
             }
-            return@Box
-        }
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Tooltip(tr("Lecture en cours", "Now playing")) {
-                Box(Modifier.size(48.dp).pressable(scale = 0.94f, onClick = onExpand)) {
-                    Cover(track.thumbnail, Modifier.fillMaxSize(), corner = 0.dp, requestSize = ListCoverSize)
-                    if (hovered) {
-                        Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-                            AmIcon(AmIcons.Expand, tint = Color.White, size = 16.dp)
-                        }
+            Row(Modifier.fillMaxSize().padding(start = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Tooltip(tr("Ouvrir le lecteur", "Open player")) {
+                    Crossfade(track?.thumbnail, Modifier.size(44.dp), animationSpec = AmMotion.enter(AmMotion.Medium), label = "lcdCover") { url ->
+                        Cover(url, Modifier.fillMaxSize().pressable(scale = 0.94f, label = tr("Ouvrir le lecteur", "Open player"), onClick = onExpand), corner = 8.dp, requestSize = ListCoverSize)
                     }
                 }
-            }
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                AnimatedContent(
-                    targetState = track,
-                    transitionSpec = { fadeIn(spring(stiffness = 500f)) togetherWith fadeOut(spring(stiffness = 900f)) },
-                    contentKey = { it.id },
-                    label = "lcd",
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 44.dp),
-                ) { shown ->
-                    Column(Modifier.fillMaxSize().padding(bottom = 5.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                        AmText(shown.title, style = AmTheme.type.headline.copy(fontSize = AmTheme.type.subhead.fontSize), maxLines = 1, textAlign = TextAlign.Center)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LinkText(shown.artists, enabled = shown.artistId != null, style = AmTheme.type.footnote) {
-                                shown.artistId?.let { actions.navigate(ArtistRoute(it, shown.artists.substringBefore(", "), null)) }
-                            }
-                            shown.album?.takeIf { it.isNotBlank() }?.let { album ->
-                                AmText(" — ", style = AmTheme.type.footnote, color = colors.textTertiary)
-                                LinkText(album, enabled = shown.albumId != null, style = AmTheme.type.footnote) {
-                                    shown.albumId?.let { actions.navigate(CollectionRoute(true, it, album, shown.artists, null)) }
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, end = 4.dp, top = 6.dp)) {
+                    AnimatedContent(
+                        targetState = track,
+                        transitionSpec = { AmMotion.rise(density, 6) togetherWith fadeOut(AmMotion.exit(100)) },
+                        contentKey = { it?.id },
+                        label = "lcd",
+                        modifier = Modifier.fillMaxWidth().weight(1f).pressable(scale = 1f, label = tr("Ouvrir le lecteur", "Open player"), onClick = onExpand),
+                    ) { shown ->
+                        if (shown == null) return@AnimatedContent
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            AmText(shown.title, style = AmTheme.type.subhead.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, textAlign = TextAlign.Center)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                LinkText(shown.artists, enabled = shown.artistId != null, style = AmTheme.type.caption, color = colors.textSecondary) {
+                                    shown.artistId?.let { actions.navigate(ArtistRoute(it, shown.artists.substringBefore(", "), null)) }
+                                }
+                                shown.album?.takeIf { it.isNotBlank() }?.let { album ->
+                                    AmText(" — ", style = AmTheme.type.caption, color = colors.textTertiary)
+                                    LinkText(album, enabled = shown.albumId != null, style = AmTheme.type.caption, color = colors.textSecondary) {
+                                        shown.albumId?.let { actions.navigate(CollectionRoute(true, it, album, shown.artists, null)) }
+                                    }
                                 }
                             }
                         }
                     }
+                    LcdProgress(player, state, hovered, Modifier.fillMaxWidth())
                 }
-                LcdProgress(player, state, hovered, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
-                if (hovered) {
-                    Row(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(30.dp).graphicsLayer { alpha = heart }, contentAlignment = Alignment.Center) {
+                    if (heart > 0.01f) {
                         IconButton(
                             icon = if (state.liked) AmIcons.HeartFilled else AmIcons.Heart,
                             label = if (state.liked) tr("Ne plus aimer", "Unlike") else tr("J'aime", "Like"),
                             onClick = player.controller::toggleLike,
                             tint = if (state.liked) colors.accent else colors.textSecondary,
                             size = 28.dp,
-                            iconSize = 15.dp,
+                            iconSize = 14.dp,
                         )
-                        IconButton(AmIcons.More, tr("Plus d'options", "More options"), { actions.menu(track, null, emptyList()) }, tint = colors.textSecondary, size = 28.dp, iconSize = 15.dp)
                     }
                 }
             }
@@ -240,19 +248,17 @@ private fun LcdProgress(player: PlayerModel, state: PlayerState, hovered: Boolea
         while (state.isPlaying) withFrameNanos { position.longValue = player.positionMs }
     }
     val duration = state.durationMs.coerceAtLeast(1L)
-    val grow by animateFloatAsState(if (hovered || dragging) 1f else 0f, spring(dampingRatio = 0.9f, stiffness = 700f), label = "grow")
-    Box(modifier.height(18.dp)) {
-        if (grow > 0.01f) {
-            val shownMs = if (dragging) (dragged * duration).toLong() else position.longValue
-            AmText(formatTime(shownMs), style = AmTheme.type.caption, color = colors.textSecondary, modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).graphicsLayer { alpha = grow })
-            AmText("-" + formatTime(duration - shownMs), style = AmTheme.type.caption, color = colors.textSecondary, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).graphicsLayer { alpha = grow })
+    val grow by animateFloatAsState(if (hovered || dragging) 1f else 0f, AmMotion.enter(AmMotion.Medium), label = "grow")
+    val shownMs = if (dragging) (dragged * duration).toLong() else position.longValue
+    val numbers = AmTheme.type.caption.copy(fontFeatureSettings = "tnum")
+    Row(modifier.height(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(38.dp * grow).graphicsLayer { alpha = grow }.clipToBounds()) {
+            AmText(formatTime(shownMs), style = numbers, color = colors.textTertiary, maxLines = 1, modifier = Modifier.width(38.dp))
         }
         Canvas(
             Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(10.dp)
-                .padding(horizontal = 44.dp)
+                .weight(1f)
+                .fillMaxHeight()
                 .pointerHoverIcon(PointerIcon.Hand)
                 .pointerInput(duration) {
                     awaitEachGesture {
@@ -269,11 +275,15 @@ private fun LcdProgress(player: PlayerModel, state: PlayerState, hovered: Boolea
                     }
                 },
         ) {
-            val thickness = (2.5f + 1.5f * grow) * density
-            val top = size.height - thickness - 3f * density
+            val thickness = (2f + 1.5f * grow) * density
+            val top = (size.height - thickness) / 2f
             val fraction = if (dragging) dragged else (position.longValue.toFloat() / duration).coerceIn(0f, 1f)
+            val fill = if (state.isLoading) colors.textTertiary else colors.text.copy(alpha = 0.55f + 0.25f * grow)
             drawRoundRect(colors.text.copy(alpha = 0.12f), Offset(0f, top), Size(size.width, thickness), CornerRadius(thickness / 2))
-            drawRoundRect(if (state.isLoading) colors.textTertiary else colors.textSecondary, Offset(0f, top), Size(size.width * fraction, thickness), CornerRadius(thickness / 2))
+            drawRoundRect(fill, Offset(0f, top), Size(size.width * fraction, thickness), CornerRadius(thickness / 2))
+        }
+        Box(Modifier.width(42.dp * grow).graphicsLayer { alpha = grow }.clipToBounds(), contentAlignment = Alignment.CenterEnd) {
+            AmText("-" + formatTime(duration - shownMs), style = numbers, color = colors.textTertiary, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(42.dp))
         }
     }
 }
@@ -307,8 +317,8 @@ private fun VolumeControl(player: PlayerModel, modifier: Modifier) {
             },
             tint = colors.textSecondary,
             size = 28.dp,
-            iconSize = 17.dp,
+            iconSize = 16.dp,
         )
-        ThinSlider(volume, onChange = set, modifier = Modifier.weight(1f), color = colors.textSecondary, thin = 3.dp, thick = 5.dp)
+        ThinSlider(volume, onChange = set, modifier = Modifier.weight(1f), color = colors.textSecondary, thin = 2.5.dp, thick = 4.dp, animate = true)
     }
 }

@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -166,7 +165,7 @@ private fun Hero(
     onFollow: () -> Unit,
 ) {
     val colors = AmTheme.colors
-    Box(Modifier.fillMaxWidth().height(420.dp).clipToBounds()) {
+    Box(Modifier.fillMaxWidth().height(480.dp).clipToBounds()) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val offset = scrolled().coerceAtMost(size.height)
@@ -186,7 +185,7 @@ private fun Hero(
         )
         if (LocalCanGoBack.current) BackButton(Modifier.padding(start = PagePadding, top = TopBarHeight + 6.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(start = PagePadding, end = PagePadding, bottom = 18.dp)) {
-            AmText(state.name, style = AmTheme.type.hero.copy(fontSize = 52.sp, lineHeight = 56.sp), maxLines = 2)
+            AmText(state.name, style = AmTheme.type.hero, maxLines = 2)
             state.page?.listeners?.let { AmText(it, style = AmTheme.type.subhead, color = colors.textSecondary, modifier = Modifier.padding(top = 4.dp)) }
             Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tooltip(tr("Écouter", "Play")) {

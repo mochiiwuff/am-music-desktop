@@ -1,11 +1,8 @@
 package app.ammusic.ui.detail
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -50,10 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,10 +86,12 @@ import app.ammusic.ui.components.SectionHeader
 import app.ammusic.ui.components.Shelf
 import app.ammusic.ui.components.Tooltip
 import app.ammusic.ui.components.TrackRow
+import app.ammusic.ui.components.cascade
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.shell.TopBarHeight
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtPlaylist
@@ -110,6 +107,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import kotlin.math.PI
+import kotlin.math.sin
 
 private const val MaxPlaylistPages = 20
 
@@ -297,7 +296,7 @@ fun CollectionScreen(viewModel: CollectionViewModel) {
                     if (!state.isAlbum && shown.isNotEmpty()) item(key = "columns", contentType = "columns") { ColumnLabels() }
                     itemsIndexed(shown, key = { _, track -> track.id }, contentType = { _, _ -> "track" }) { index, track ->
                         val play = { actions.playAll(shown, index, null) }
-                        val rowModifier = Modifier.padding(horizontal = PagePadding - 10.dp)
+                        val rowModifier = Modifier.padding(horizontal = PagePadding - 10.dp).cascade(index)
                         when {
                             state.isAlbum -> TrackRow(track, rowModifier, number = index + 1, onPlay = play)
                             state.editable -> ReorderableItem(reorder, key = track.id) { lifted ->
@@ -398,15 +397,20 @@ private fun Header(
     val actions = LocalActions.current
     val palette = rememberPlayerColors(state.thumbnail?.substringBefore(CoverSeparator), stiffness = 90f)
     val strength = if (colors.isDark) 0.55f else 0.28f
-    val drift = rememberInfiniteTransition(label = "aura")
-    val a by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(13_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "a")
-    val b by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(19_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
+    val drift = remember { Animatable(0f) }
+    LaunchedEffect(active && playing) {
+        if (!active || !playing || AmMotion.reduced) return@LaunchedEffect
+        while (true) drift.animateTo(drift.value + 1f, tween(16_000, easing = LinearEasing))
+    }
     val ready = state.status == LoadStatus.Ready && state.tracks.isNotEmpty()
     Column(
         Modifier
             .fillMaxWidth()
             .drawBehind {
                 val radius = size.width * 0.7f
+                val turn = drift.value * 2f * PI.toFloat()
+                val a = 0.5f + 0.5f * sin(turn)
+                val b = 0.5f + 0.5f * sin(turn * 0.68f + 1.3f)
                 drawRect(Brush.radialGradient(listOf(palette.glow.copy(alpha = strength), palette.glow.copy(alpha = 0f)), Offset(lerp(size.width * 0.05f, size.width * 0.5f, a), lerp(0f, size.height * 0.4f, b)), radius))
                 drawRect(Brush.radialGradient(listOf(palette.shade.copy(alpha = strength * 0.8f), palette.shade.copy(alpha = 0f)), Offset(lerp(size.width, size.width * 0.55f, b), lerp(size.height * 0.6f, size.height * 0.2f, a)), radius))
                 drawRect(Brush.verticalGradient(listOf(colors.background.copy(alpha = 0f), colors.background), startY = size.height * 0.45f, endY = size.height))
@@ -417,13 +421,13 @@ private fun Header(
         Row(verticalAlignment = Alignment.Bottom) {
             Cover(
                 url = state.thumbnail,
-                modifier = Modifier.size(232.dp),
-                corner = 10.dp,
+                modifier = Modifier.size(280.dp),
+                corner = 18.dp,
                 requestSize = HeroCoverSize,
                 elevated = true,
                 glyph = if (state.isAlbum) AmIcons.Album else AmIcons.Playlist,
             )
-            Column(Modifier.weight(1f).padding(start = 28.dp)) {
+            Column(Modifier.weight(1f).padding(start = 36.dp)) {
                 AmText(
                     text = if (state.isAlbum) "ALBUM" else "PLAYLIST",
                     style = AmTheme.type.label.copy(letterSpacing = 0.1.em),
@@ -431,7 +435,7 @@ private fun Header(
                 )
                 AmText(
                     text = state.title,
-                    style = AmTheme.type.largeTitle.copy(fontSize = 34.sp, lineHeight = 40.sp),
+                    style = AmTheme.type.largeTitle,
                     maxLines = 2,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -439,7 +443,7 @@ private fun Header(
                     LinkText(
                         text = state.subtitle,
                         enabled = state.artistId != null,
-                        style = AmTheme.type.section.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+                        style = AmTheme.type.section,
                         color = colors.accent,
                     ) { state.artistId?.let { actions.navigate(ArtistRoute(it, state.subtitle.substringBefore(", "), null)) } }
                 }

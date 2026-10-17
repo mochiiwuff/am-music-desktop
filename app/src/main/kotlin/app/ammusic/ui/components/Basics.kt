@@ -3,7 +3,6 @@ package app.ammusic.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.TooltipArea
@@ -25,8 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.tr
 import dev.chrisbanes.haze.HazeInput
@@ -103,7 +107,7 @@ fun Modifier.pressable(
     val pressed by interaction.collectIsPressedAsState()
     val current by animateFloatAsState(
         targetValue = if (pressed && enabled) scale else 1f,
-        animationSpec = if (pressed) spring(dampingRatio = 1f, stiffness = 1800f) else spring(dampingRatio = 1f, stiffness = 440f),
+        animationSpec = if (pressed) AmMotion.press() else AmMotion.release(),
         label = "press",
     )
     graphicsLayer {
@@ -196,7 +200,7 @@ fun IconButton(
             hovered && enabled -> colors.hover
             else -> Color.Transparent
         },
-        spring(stiffness = 900f),
+        AmMotion.hover(),
         label = "iconButton",
     )
     Tooltip(label, modifier) {
@@ -217,7 +221,7 @@ fun IconButton(
 fun Modifier.glass(shape: Shape, tintAlpha: Float = 0.72f, bordered: Boolean = false, base: Color = AmTheme.colors.glass): Modifier {
     val colors = AmTheme.colors
     val style = HazeBlurStyle {
-        blurRadius(30.dp)
+        blurRadius(48.dp)
         backgroundColor(base)
         colorEffects(listOf(HazeColorEffect.tint(base.copy(alpha = tintAlpha))))
         fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = 0.97f)))
@@ -226,25 +230,49 @@ fun Modifier.glass(shape: Shape, tintAlpha: Float = 0.72f, bordered: Boolean = f
     return if (bordered) blurred.border(0.5.dp, colors.hairline, shape) else blurred
 }
 
-fun Modifier.cascade(index: Int, enabled: Boolean): Modifier = composed {
-    val animate = remember { enabled }
-    val progress = remember { Animatable(if (animate) 0f else 1f) }
-    if (animate) {
-        LaunchedEffect(Unit) {
-            delay(index.coerceAtMost(14) * 22L)
-            progress.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = 260f))
-        }
+class Entrance(private val enabled: Boolean) {
+    private var startedAt = 0L
+
+    fun admit(): Boolean {
+        if (!enabled) return false
+        val now = System.nanoTime()
+        if (startedAt == 0L) startedAt = now
+        return now - startedAt < EntranceWindowNanos
+    }
+}
+
+private const val EntranceWindowNanos = 450_000_000L
+
+val LocalEntrance = staticCompositionLocalOf<Entrance?> { null }
+
+@Composable
+fun rememberEntrance(): Entrance {
+    var seen by rememberSaveable { mutableStateOf(false) }
+    val entrance = remember { Entrance(enabled = !seen && !AmMotion.reduced) }
+    SideEffect { seen = true }
+    return entrance
+}
+
+fun Modifier.cascade(index: Int): Modifier = composed {
+    val entrance = LocalEntrance.current
+    val animate = remember { entrance?.admit() == true }
+    if (!animate) return@composed Modifier
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(index.coerceIn(0, 8) * 36L)
+        progress.animateTo(1f, AmMotion.enter(AmMotion.Slow))
     }
     graphicsLayer {
-        alpha = progress.value.coerceIn(0f, 1f)
-        translationY = (1f - progress.value) * 12.dp.toPx()
+        val value = progress.value
+        alpha = value
+        translationY = (1f - value) * 12.dp.toPx()
     }
 }
 
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, top: Dp = 34.dp, onMore: (() -> Unit)? = null) {
     val colors = AmTheme.colors
-    Row(modifier.fillMaxWidth().padding(top = top, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = top, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         AmText(title, style = AmTheme.type.section, maxLines = 1, modifier = Modifier.weight(1f))
         if (onMore != null) {
             val source = remember { MutableInteractionSource() }
