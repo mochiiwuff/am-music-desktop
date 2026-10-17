@@ -1,0 +1,78 @@
+package app.ammusic.audio
+
+import java.io.Closeable
+import java.io.File
+import java.io.IOException
+import java.io.RandomAccessFile
+
+interface MediaInput : Closeable {
+    val length: Long
+
+    fun read(position: Long, buffer: ByteArray, offset: Int, size: Int): Int
+}
+
+class FileInput(file: File) : MediaInput {
+    private val raf = RandomAccessFile(file, "r")
+
+    override val length: Long = raf.length()
+
+    @Synchronized
+    override fun read(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position >= length) return -1
+        raf.seek(position)
+        return raf.read(buffer, offset, size)
+    }
+
+    override fun close() = raf.close()
+}
+
+class GrowingInput(private val file: File) : MediaInput {
+    private val lock = Object()
+    private var raf: RandomAccessFile? = null
+    private var available = 0L
+    private var total = -1L
+    private var failure: Throwable? = null
+    private var closed = false
+
+    override val length: Long get() = synchronized(lock) { total }
+
+    val downloaded: Long get() = synchronized(lock) { available }
+
+    fun expect(length: Long) = synchronized(lock) {
+        if (total < 0 && length > 0) total = length
+    }
+
+    fun advance(bytes: Long) = synchronized(lock) {
+        available = bytes
+        lock.notifyAll()
+    }
+
+    fun finish() = synchronized(lock) {
+        total = available
+        lock.notifyAll()
+    }
+
+    fun fail(error: Throwable) = synchronized(lock) {
+        failure = error
+        lock.notifyAll()
+    }
+
+    override fun read(position: Long, buffer: ByteArray, offset: Int, size: Int): Int = synchronized(lock) {
+        while (!closed && failure == null && position >= available && (total < 0 || position < total)) lock.wait(250)
+        if (closed) throw IOException("lecture interrompue")
+        if (position >= available) {
+            failure?.let { throw IOException("téléchargement interrompu", it) }
+            return -1
+        }
+        val file = raf ?: RandomAccessFile(file, "r").also { raf = it }
+        file.seek(position)
+        file.read(buffer, offset, minOf(size.toLong(), available - position).toInt())
+    }
+
+    override fun close() = synchronized(lock) {
+        closed = true
+        raf?.close()
+        raf = null
+        lock.notifyAll()
+    }
+}
