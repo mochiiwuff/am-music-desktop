@@ -26,8 +26,9 @@ class FileInput(file: File) : MediaInput {
     override fun close() = raf.close()
 }
 
-class GrowingInput(private val file: File) : MediaInput {
+class GrowingInput(file: File, private val onClose: (File) -> Unit = {}) : MediaInput {
     private val lock = Object()
+    private var file = file
     private var raf: RandomAccessFile? = null
     private var available = 0L
     private var total = -1L
@@ -38,6 +39,8 @@ class GrowingInput(private val file: File) : MediaInput {
 
     val downloaded: Long get() = synchronized(lock) { available }
 
+    val isClosed: Boolean get() = synchronized(lock) { closed }
+
     fun expect(length: Long) = synchronized(lock) {
         if (total < 0 && length > 0) total = length
     }
@@ -47,7 +50,10 @@ class GrowingInput(private val file: File) : MediaInput {
         lock.notifyAll()
     }
 
-    fun finish() = synchronized(lock) {
+    fun finish(moveTo: File? = null) = synchronized(lock) {
+        raf?.close()
+        raf = null
+        if (moveTo != null && !moveTo.exists() && file.renameTo(moveTo)) file = moveTo
         total = available
         lock.notifyAll()
     }
@@ -64,15 +70,20 @@ class GrowingInput(private val file: File) : MediaInput {
             failure?.let { throw IOException("téléchargement interrompu", it) }
             return -1
         }
-        val file = raf ?: RandomAccessFile(file, "r").also { raf = it }
-        file.seek(position)
-        file.read(buffer, offset, minOf(size.toLong(), available - position).toInt())
+        val handle = raf ?: RandomAccessFile(file, "r").also { raf = it }
+        handle.seek(position)
+        handle.read(buffer, offset, minOf(size.toLong(), available - position).toInt())
     }
 
-    override fun close() = synchronized(lock) {
-        closed = true
-        raf?.close()
-        raf = null
-        lock.notifyAll()
+    override fun close() {
+        val last = synchronized(lock) {
+            if (closed) return
+            closed = true
+            raf?.close()
+            raf = null
+            lock.notifyAll()
+            file
+        }
+        onClose(last)
     }
 }
