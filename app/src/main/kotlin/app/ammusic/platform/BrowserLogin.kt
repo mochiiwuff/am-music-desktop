@@ -25,6 +25,8 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.io.File
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -53,11 +55,11 @@ object BrowserLogin {
     suspend fun signIn(): YtSession = withContext(Dispatchers.IO) {
         val executable = browser ?: throw IOException("Microsoft Edge ou Google Chrome est nécessaire pour se connecter")
         val profile = AppDirs.login.apply { mkdirs() }
-        val portFile = File(profile, "DevToolsActivePort").apply { delete() }
+        val port = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
         val process = ProcessBuilder(
             executable.path,
             "--user-data-dir=${profile.path}",
-            "--remote-debugging-port=0",
+            "--remote-debugging-port=$port",
             "--no-first-run",
             "--no-default-browser-check",
             "--disable-features=Translate,msEdgeSidebarV2",
@@ -65,21 +67,26 @@ object BrowserLogin {
             "--app=$LoginUrl",
         ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
         try {
-            val port = withTimeout(20_000) {
-                while (!portFile.isFile || portFile.readLines().firstOrNull()?.toIntOrNull() == null) {
+            val endpoint = withTimeout(20_000) {
+                var url: String? = null
+                while (url == null) {
                     if (!process.isAlive) throw LoginCancelled()
-                    delay(150)
+                    url = debuggerUrl(port)
+                    if (url == null) delay(200)
                 }
-                portFile.readLines().first().toInt()
+                url
             }
-            val endpoint = client.newCall(Request.Builder().url("http://127.0.0.1:$port/json/version").build()).execute().use { response ->
-                Json.parseToJsonElement(response.body.string()).jsonObject["webSocketDebuggerUrl"]?.jsonPrimitive?.contentOrNull
-            } ?: throw IOException("navigateur injoignable")
             DevTools(endpoint).use { devtools -> waitForSession(devtools, process) }
         } finally {
             if (process.isAlive) process.destroy()
         }
     }
+
+    private fun debuggerUrl(port: Int): String? = runCatching {
+        client.newCall(Request.Builder().url("http://127.0.0.1:$port/json/version").build()).execute().use { response ->
+            Json.parseToJsonElement(response.body.string()).jsonObject["webSocketDebuggerUrl"]?.jsonPrimitive?.contentOrNull
+        }
+    }.getOrNull()
 
     private suspend fun waitForSession(devtools: DevTools, process: Process): YtSession = withTimeout(15 * 60_000L) {
         var session: YtSession? = null
