@@ -2,9 +2,20 @@
 
 Unofficial YouTube Music client for Windows. It plays audio only, has no ads, and shows synced lyrics.
 
-This is the desktop version of [AM Music for Android](https://github.com/mochiiwuff/am-music). Same idea, same look borrowed from Apple Music, rebuilt for a big screen with a sidebar, a now playing bar at the top and a lyrics panel on the side.
+This is the desktop version of [AM Music for Android](https://github.com/mochiiwuff/am-music). I wanted the same app on my PC, so I rebuilt it for a big screen: a sidebar, a now playing bar at the top and a lyrics panel on the side, with a look borrowed from Apple Music.
 
 Requires Windows 10 or 11, 64-bit. Java is bundled, nothing else to install.
+
+![Home](docs/screenshots/home.jpg)
+
+<p>
+  <img src="docs/screenshots/player.jpg" width="49%" alt="Full screen player with synced lyrics">
+  <img src="docs/screenshots/album.jpg" width="49%" alt="Album">
+</p>
+<p>
+  <img src="docs/screenshots/artist.jpg" width="49%" alt="Artist">
+  <img src="docs/screenshots/search.jpg" width="49%" alt="Search with the queue open">
+</p>
 
 ## What it does
 
