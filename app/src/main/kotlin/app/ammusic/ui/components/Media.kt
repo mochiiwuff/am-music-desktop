@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -132,6 +133,7 @@ private fun CoverImage(url: String?, requestSize: Int, modifier: Modifier) {
         onError = { resizedFailed = true },
         contentDescription = null,
         contentScale = ContentScale.Crop,
+        filterQuality = FilterQuality.Medium,
         modifier = modifier,
     )
 }

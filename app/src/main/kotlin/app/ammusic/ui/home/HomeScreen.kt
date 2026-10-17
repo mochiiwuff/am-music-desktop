@@ -63,6 +63,7 @@ import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.components.shimmer
+import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.theme.AmTheme
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
@@ -167,17 +168,19 @@ private fun HeroCard(item: YtItem) {
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
     val zoom by animateFloatAsState(if (hovered) 1.04f else 1f, spring(dampingRatio = 1f, stiffness = 260f), label = "zoom")
+    val tint = rememberPlayerColors(item.thumbnail, stiffness = 300f).base
     Box(
         Modifier
-            .size(300.dp)
+            .size(300.dp, 388.dp)
             .hoverable(source)
             .onSecondaryClick { at -> actions.menu(item, at, emptyList()) }
             .pressable(scale = 0.98f, label = item.title, source = source) { actions.open(item) }
-            .clip(RoundedCornerShape(14.dp)),
+            .clip(RoundedCornerShape(14.dp))
+            .drawBehind { drawRect(tint) },
     ) {
         Cover(
             url = item.thumbnail,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
+            modifier = Modifier.size(300.dp).graphicsLayer {
                 scaleX = zoom
                 scaleY = zoom
             },
@@ -186,14 +189,16 @@ private fun HeroCard(item: YtItem) {
         )
         Column(
             Modifier
-                .fillMaxSize()
-                .drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xA6000000)), startY = size.height * 0.52f)) }
-                .padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(124.dp)
+                .drawBehind { drawRect(Brush.verticalGradient(0f to tint.copy(alpha = 0f), 0.3f to tint)) }
+                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            AmText(item.kind(), style = AmTheme.type.caption.copy(letterSpacing = 0.08.em, fontWeight = FontWeight.SemiBold), color = Color(0xCCFFFFFF))
-            AmText(item.title, style = AmTheme.type.section, color = Color.White, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
-            if (item.subtitle.isNotBlank()) AmText(item.subtitle, style = AmTheme.type.subhead, color = Color(0xCCFFFFFF), maxLines = 1)
+            AmText(item.kind(), style = AmTheme.type.caption.copy(letterSpacing = 0.08.em, fontWeight = FontWeight.SemiBold), color = Color(0x99FFFFFF))
+            AmText(item.title, style = AmTheme.type.section, color = Color.White, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+            if (item.subtitle.isNotBlank()) AmText(item.subtitle, style = AmTheme.type.subhead, color = Color(0xB3FFFFFF), maxLines = 1)
         }
         if (item !is YtArtist) {
             Box(
@@ -278,7 +283,7 @@ private fun HomeSkeleton() {
         Box(Modifier.width(200.dp).height(22.dp).shimmer(RoundedCornerShape(7.dp)))
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            repeat(4) { Box(Modifier.size(300.dp).shimmer(RoundedCornerShape(14.dp))) }
+            repeat(4) { Box(Modifier.size(300.dp, 388.dp).shimmer(RoundedCornerShape(14.dp))) }
         }
         Spacer(Modifier.height(40.dp))
         Box(Modifier.width(240.dp).height(22.dp).shimmer(RoundedCornerShape(7.dp)))

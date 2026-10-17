@@ -184,13 +184,15 @@ private fun Hero(recap: Recap, period: RecapPeriod, modifier: Modifier) {
                 AmText(caption, style = AmTheme.type.subhead, color = Color(0xCCFFFFFF))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                Stat("${recap.tracks.size}", tr("titres", "songs"))
-                Stat("${recap.artists.size}", tr("artistes", "artists"))
-                Stat("${recap.tracks.sumOf { it.plays }}", tr("écoutes", "plays"))
+                Stat("${recap.tracks.size}", counted(recap.tracks.size, "titre", "song"))
+                Stat("${recap.artists.size}", counted(recap.artists.size, "artiste", "artist"))
+                recap.tracks.sumOf { it.plays }.let { Stat("$it", counted(it, "écoute", "play")) }
             }
         }
     }
 }
+
+private fun counted(count: Int, fr: String, en: String) = tr(if (count > 1) "${fr}s" else fr, if (count == 1) en else "${en}s")
 
 @Composable
 private fun Stat(value: String, label: String) {
@@ -209,7 +211,7 @@ private fun TopArtist(artist: RankedArtist, modifier: Modifier) {
         Cover(artist.cover, Modifier.size(150.dp), circle = true, requestSize = TileCoverSize, elevated = true)
         AmText(tr("Artiste n°1", "Top artist").uppercase(), style = AmTheme.type.caption.copy(letterSpacing = 0.1.em, fontWeight = FontWeight.SemiBold), color = colors.accent, modifier = Modifier.padding(top = 18.dp))
         AmText(artist.name, style = AmTheme.type.title, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-        AmText(tr("${artist.plays} écoutes · ${artist.minutes} min", "${artist.plays} plays · ${artist.minutes} min"), style = AmTheme.type.subhead, color = colors.textSecondary)
+        AmText("${artist.plays} ${counted(artist.plays, "écoute", "play")} · ${artist.minutes} min", style = AmTheme.type.subhead, color = colors.textSecondary)
     }
 }
 
@@ -272,7 +274,7 @@ private fun ArtistStrip(artists: List<RankedArtist>) {
                         }
                     }
                     AmText(artist.name, style = AmTheme.type.subhead, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-                    AmText(tr("${artist.plays} écoutes", "${artist.plays} plays"), style = AmTheme.type.footnote, color = colors.textSecondary, maxLines = 1)
+                    AmText("${artist.plays} ${counted(artist.plays, "écoute", "play")}", style = AmTheme.type.footnote, color = colors.textSecondary, maxLines = 1)
                 }
             }
         }
