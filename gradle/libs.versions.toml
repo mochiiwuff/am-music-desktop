@@ -16,6 +16,7 @@ innertubex = "v0.8.4"
 newpipe = "v0.26.1"
 reorderable = "3.1.0"
 concentus = "1.0.2"
+jaad = "0.8.7"
 jna = "5.19.1"
 junit = "4.13.2"
 
@@ -46,6 +47,7 @@ innertubex = { module = "com.github.MetrolistGroup.innertubex:innertubex", versi
 newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", version.ref = "newpipe" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 concentus = { module = "io.github.jaredmdobson:concentus", version.ref = "concentus" }
+jaad = { module = "de.sfuhrm:jaad", version.ref = "jaad" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 junit = { module = "junit:junit", version.ref = "junit" }

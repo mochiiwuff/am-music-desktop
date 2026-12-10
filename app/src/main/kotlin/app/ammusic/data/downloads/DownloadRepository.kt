@@ -65,7 +65,7 @@ class DownloadRepository(
     init {
         dir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
         scope.launch {
-            completed.addAll(dao.completedDownloadIds().filter { File(dir, fileName(it)).exists() })
+            completed.addAll(dao.completedDownloadIds().filter { audioFile(it) != null })
             dao.requeueDownloads()
             measure()
             start()
@@ -73,7 +73,7 @@ class DownloadRepository(
         }
     }
 
-    fun fileFor(trackId: String): File? = File(dir, fileName(trackId)).takeIf { trackId in completed && it.exists() }
+    fun fileFor(trackId: String): File? = audioFile(trackId)?.takeIf { trackId in completed }
 
     fun download(tracks: List<YtTrack>) {
         if (tracks.isEmpty()) return
@@ -91,7 +91,7 @@ class DownloadRepository(
         scope.launch {
             completed.removeAll(trackIds.toSet())
             lyrics.forget(trackIds)
-            trackIds.forEach { id -> File(dir, fileName(id)).delete() }
+            trackIds.forEach { id -> AudioExt.forEach { File(dir, "$id$it").delete() } }
             dao.deleteDownloads(trackIds.toList())
             measure()
         }
@@ -136,8 +136,8 @@ class DownloadRepository(
     }
 
     private suspend fun fetch(track: YtTrack, onFraction: (Float) -> Unit): Long? {
-        val target = File(dir, fileName(track.id))
         cache.file(track.id)?.let { cached ->
+            val target = File(dir, "${track.id}.${cached.extension}")
             return runCatching {
                 Files.copy(cached.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 target.length()
@@ -153,6 +153,7 @@ class DownloadRepository(
                         if (total > 0) onFraction((written.toFloat() / total).coerceIn(0f, 1f))
                     }
                 }
+                val target = File(dir, "${track.id}${with(StreamFetcher) { stream.fileExtension() }}")
                 Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
                 Log.i(Tag, "${track.id} téléchargé (${target.length() / 1024} Ko)")
                 return target.length()
@@ -171,8 +172,11 @@ class DownloadRepository(
     }
 
     private fun measure() {
-        _bytes.value = dir.listFiles()?.filter { it.name.endsWith(".webm") }?.sumOf { it.length() } ?: 0L
+        _bytes.value = dir.listFiles()?.filter { file -> AudioExt.any { file.name.endsWith(it) } }?.sumOf { it.length() } ?: 0L
     }
 
-    private fun fileName(trackId: String) = "$trackId.webm"
+    private fun audioFile(trackId: String): File? =
+        AudioExt.map { File(dir, "$trackId$it") }.firstOrNull { it.isFile }
 }
+
+private val AudioExt = listOf(".webm", ".m4a")

@@ -8,6 +8,7 @@ kotlin {
 
 dependencies {
     implementation(libs.concentus)
+    implementation(libs.jaad)
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)

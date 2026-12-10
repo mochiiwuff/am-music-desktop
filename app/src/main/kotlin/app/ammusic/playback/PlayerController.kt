@@ -18,6 +18,7 @@ import app.ammusic.youtube.Log
 import app.ammusic.youtube.YouTubeMusic
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.model.isVideoThumbnail
+import app.ammusic.youtube.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -429,6 +430,15 @@ class PlayerController(
             if (attempt + 1 >= MaxRetries) {
                 retries.remove(trackId)
                 failed = true
+                val title = queue.firstOrNull { it.id == trackId }?.title
+                library.announce(
+                    if (title != null) {
+                        tr("Lecture impossible : $title", "Can't play: $title")
+                    } else {
+                        tr("Lecture impossible pour le moment", "Can't play this right now")
+                    },
+                )
+                YouTubeMusic.streams.forget(trackId)
                 if (index + 1 < queue.size) {
                     index++
                     start(0L, true)
@@ -458,6 +468,7 @@ class PlayerController(
     private fun start(positionMs: Long, play: Boolean) {
         val track = queue.getOrNull(index) ?: return
         finishListening()
+        if (retries[track.id] == null) YouTubeMusic.streams.forget(track.id)
         val key = Session(track.id, ++serial)
         val decoded = DecodedTrack(key, { open(track) }, positionMs).also { it.gain = gainFor(track.id) }
         session = key

@@ -8,6 +8,7 @@ import com.metrolist.innertubex.cipher.PlayerConfigRepository
 import com.metrolist.innertubex.cipher.RemotePlayerConfigStore
 import com.metrolist.innertubex.cipher.YouTubeCipherService
 import com.metrolist.innertubex.extraction.ContentHints
+import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
 import com.metrolist.innertubex.extraction.YtConfigParser
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
@@ -27,6 +28,12 @@ private const val DEFAULT_TTL_MS = 5 * 60 * 1000L
 private const val PLAYER_CONFIG_URL =
     "https://raw.githubusercontent.com/ZemerTeam/zemer-cipher/master/library/src/main/assets/player_configs.json"
 
+private val OpusFallbacks = listOf(
+    "TVHTML5_SIMPLY",
+    "WEB_EMBEDDED_PLAYER",
+    "ANDROID_VR_NO_AUTH",
+)
+
 class InnerTubeXSource(private val configFile: File) : StreamSource {
     override val name = "innertubex"
 
@@ -38,21 +45,77 @@ class InnerTubeXSource(private val configFile: File) : StreamSource {
 
     @OptIn(ExperimentalTime::class)
     override suspend fun resolve(videoId: String, quality: AudioQuality): StreamInfo {
-        val hints = ContentHints().withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true)
-        val stream = requireNotNull(
-            bundle().extractor.extract(
-                videoId = videoId,
-                hints = hints,
-                excludedClients = failedClients(videoId),
-                audioQuality = when (quality) {
-                    AudioQuality.Auto -> XAudioQuality.AUTO
-                    AudioQuality.High -> XAudioQuality.HIGH
-                    AudioQuality.Low -> XAudioQuality.LOW
-                },
-                clientPlaybackNonce = generateClientPlaybackNonce(),
-            ),
-        ) { "innertubex n'a renvoyé aucun flux" }
+        val excluded = failedClients(videoId).toMutableSet()
+        extractPreferred(videoId, excluded, opusOnly = true)?.let { return it }
+        if (excluded.isNotEmpty()) {
+            Log.i(TAG, "$videoId : clients épuisés (${excluded.joinToString()}), nouvel essai")
+            failures.remove(videoId)
+            extractPreferred(videoId, mutableSetOf(), opusOnly = true)?.let { return it }
+        }
+        Log.i(TAG, "$videoId : aucun Opus, essai AAC")
+        failures.remove(videoId)
+        extractPreferred(videoId, mutableSetOf(), opusOnly = false)?.let { return it }
+        error("innertubex n'a renvoyé aucun flux audio pour $videoId")
+    }
+
+    override suspend fun onRejected(videoId: String, stream: StreamInfo) {
+        failures.compute(videoId) { _, old -> FailedClients(old?.names.orEmpty() + stream.client, System.currentTimeMillis()) }
+        if (bundle().cipherService.refreshAfterStreamRejection()) failures.clear()
+    }
+
+    override fun forget(videoId: String) {
+        failures.remove(videoId)
+    }
+
+    @OptIn(ExperimentalTime::class)
+    private suspend fun extractPreferred(videoId: String, excluded: MutableSet<String>, opusOnly: Boolean): StreamInfo? {
+        var lastError: Exception? = null
+        val overrides = listOf<String?>(null) + OpusFallbacks
+        for (overrideId in overrides) {
+            try {
+                val stream = extract(videoId, excluded, overrideId) ?: continue
+                val info = toInfo(stream)
+                if (info.isWebm()) return info
+                if (!opusOnly && info.isMp4()) {
+                    Log.i(TAG, "$videoId : AAC via ${info.client}")
+                    return info
+                }
+                Log.i(TAG, "$videoId : ${info.mimeType} via ${info.client}, on cherche Opus")
+                if (info.client.isNotBlank()) excluded += info.client
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (e.message?.contains("No playable stream", ignoreCase = true) == true && excluded.isNotEmpty()) {
+                    break
+                }
+            }
+        }
+        if (lastError != null) Log.w(TAG, "$videoId : extraction impossible", lastError)
+        return null
+    }
+
+    @OptIn(ExperimentalTime::class)
+    private suspend fun extract(
+        videoId: String,
+        excluded: Set<String>,
+        overrideId: String?,
+    ): ExtractedStream? {
+        val base = ContentHints().withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true)
+        val hints = if (overrideId == null) base else base.copy(playbackClientOverrideId = overrideId)
+        val stream = bundle().extractor.extract(
+            videoId = videoId,
+            hints = hints,
+            excludedClients = excluded,
+            audioQuality = XAudioQuality.AUTO,
+            clientPlaybackNonce = generateClientPlaybackNonce(),
+        ) ?: return null
         check(stream.sabrBootstrap == null) { "Flux SABR non pris en charge" }
+        return stream
+    }
+
+    @OptIn(ExperimentalTime::class)
+    private fun toInfo(stream: ExtractedStream): StreamInfo {
         val chunked = stream.requireBoundedRange || stream.useRangeChunks
         return StreamInfo(
             url = stream.audioUrl,
@@ -67,9 +130,19 @@ class InnerTubeXSource(private val configFile: File) : StreamSource {
         )
     }
 
-    override suspend fun onRejected(videoId: String, stream: StreamInfo) {
-        failures.compute(videoId) { _, old -> FailedClients(old?.names.orEmpty() + stream.client, System.currentTimeMillis()) }
-        if (bundle().cipherService.refreshAfterStreamRejection()) failures.clear()
+    private fun StreamInfo.isWebm(): Boolean =
+        mimeType?.contains("webm", ignoreCase = true) == true ||
+            (mimeType.isNullOrBlank() && url.contains("mime=audio%2Fwebm", ignoreCase = true))
+
+    private fun StreamInfo.isMp4(): Boolean {
+        val mime = mimeType.orEmpty()
+        if (mime.contains("mp4", ignoreCase = true) || mime.contains("m4a", ignoreCase = true) || mime.contains("aac", ignoreCase = true)) {
+            return true
+        }
+        return mime.isBlank() && (
+            url.contains("mime=audio%2Fmp4", ignoreCase = true) ||
+                url.contains("mime=audio%2Faac", ignoreCase = true)
+            )
     }
 
     private fun failedClients(videoId: String): Set<String> {

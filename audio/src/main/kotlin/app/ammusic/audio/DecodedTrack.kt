@@ -82,13 +82,66 @@ class DecodedTrack(
                 source.close()
                 return
             }
-            val demuxer = WebmDemuxer(source)
-            demuxer.open()
-            durationMs = demuxer.durationMs
-            val decoder = OpusDecoder(SampleRate, Channels)
-            val pcm = ShortArray(MaxFrameSamples * Channels)
-            val frames = FloatArray(MaxFrameSamples * Channels)
-            var target = -1L
+            when (sniffContainer(source)) {
+                "mp4" -> decodeAac(source)
+                else -> decodeOpus(source)
+            }
+        } catch (error: Throwable) {
+            if (!closed) failure = error
+        } finally {
+            synchronized(lock) { input }?.let { runCatching { it.close() } }
+        }
+    }
+
+    private fun decodeOpus(source: MediaInput) {
+        val demuxer = WebmDemuxer(source)
+        demuxer.open()
+        durationMs = demuxer.durationMs
+        val decoder = OpusDecoder(SampleRate, Channels)
+        val pcm = ShortArray(MaxFrameSamples * Channels)
+        val frames = FloatArray(MaxFrameSamples * Channels)
+        var target = -1L
+        var discard = 0L
+        var current = -1
+        while (!closed) {
+            val request = synchronized(lock) {
+                val wanted = seekTarget
+                seekTarget = -1L
+                current = generation
+                wanted
+            }
+            if (request >= 0) {
+                if (request == 0L) demuxer.rewind() else demuxer.seek((request - PreRollMs).coerceAtLeast(0L))
+                decoder.resetState()
+                target = request * SampleRate / 1000
+            }
+            val packet = demuxer.nextPacket()
+            if (packet == null) {
+                synchronized(lock) {
+                    if (generation == current && seekTarget < 0) {
+                        finished = true
+                        while (!closed && seekTarget < 0) lock.wait()
+                    }
+                }
+                continue
+            }
+            if (target >= 0) {
+                discard = (target - packet.timeNs * SampleRate / 1_000_000_000L).coerceAtLeast(0L)
+                target = -1L
+            }
+            val samples = decoder.decode(packet.data, 0, packet.data.size, pcm, 0, MaxFrameSamples, false)
+            if (samples <= 0) continue
+            val skipped = minOf(discard, samples.toLong()).toInt()
+            discard -= skipped
+            if (skipped == samples) continue
+            for (index in skipped * Channels until samples * Channels) frames[index - skipped * Channels] = pcm[index] / 32768f
+            push(frames, samples - skipped, current)
+        }
+    }
+
+    private fun decodeAac(source: MediaInput) {
+        openAac(source).use { session ->
+            durationMs = session.durationMs
             var discard = 0L
             var current = -1
             while (!closed) {
@@ -99,12 +152,11 @@ class DecodedTrack(
                     wanted
                 }
                 if (request >= 0) {
-                    if (request == 0L) demuxer.rewind() else demuxer.seek((request - PreRollMs).coerceAtLeast(0L))
-                    decoder.resetState()
-                    target = request * SampleRate / 1000
+                    session.seek((request - PreRollMs).coerceAtLeast(0L))
+                    discard = request * SampleRate / 1000
                 }
-                val packet = demuxer.nextPacket()
-                if (packet == null) {
+                val pcm = session.nextPcm(SampleRate, Channels)
+                if (pcm == null) {
                     synchronized(lock) {
                         if (generation == current && seekTarget < 0) {
                             finished = true
@@ -113,22 +165,19 @@ class DecodedTrack(
                     }
                     continue
                 }
-                if (target >= 0) {
-                    discard = (target - packet.timeNs * SampleRate / 1_000_000_000L).coerceAtLeast(0L)
-                    target = -1L
+                val frames = pcm.size / Channels
+                if (discard > 0) {
+                    val skip = minOf(discard, frames.toLong()).toInt()
+                    discard -= skip
+                    if (skip >= frames) continue
+                    val kept = frames - skip
+                    val sliced = FloatArray(kept * Channels)
+                    System.arraycopy(pcm, skip * Channels, sliced, 0, kept * Channels)
+                    push(sliced, kept, current)
+                } else {
+                    push(pcm, frames, current)
                 }
-                val samples = decoder.decode(packet.data, 0, packet.data.size, pcm, 0, MaxFrameSamples, false)
-                if (samples <= 0) continue
-                val skipped = minOf(discard, samples.toLong()).toInt()
-                discard -= skipped
-                if (skipped == samples) continue
-                for (index in skipped * Channels until samples * Channels) frames[index - skipped * Channels] = pcm[index] / 32768f
-                push(frames, samples - skipped, current)
             }
-        } catch (error: Throwable) {
-            if (!closed) failure = error
-        } finally {
-            synchronized(lock) { input }?.let { runCatching { it.close() } }
         }
     }
 
@@ -141,5 +190,4 @@ class DecodedTrack(
             if (step == 0) lock.wait(100)
         }
     }
-
 }

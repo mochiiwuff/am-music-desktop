@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 private const val Tag = "AmPlayback"
+private val AudioExt = listOf(".webm", ".m4a")
 
 class AudioCache(private val dir: File = AppDirs.cache) {
     init {
@@ -22,7 +23,7 @@ class AudioCache(private val dir: File = AppDirs.cache) {
 
     val bytes: Long get() = files().sumOf { it.length() }
 
-    fun file(videoId: String): File? = File(dir, "$videoId.webm").takeIf { it.isFile }
+    fun file(videoId: String): File? = AudioExt.map { File(dir, "$videoId$it") }.firstOrNull { it.isFile }
 
     fun open(videoId: String, onStream: (StreamInfo) -> Unit): MediaInput {
         file(videoId)?.let { cached ->
@@ -31,19 +32,20 @@ class AudioCache(private val dir: File = AppDirs.cache) {
         }
         val quality = UserSettings.current.quality
         val stream = StreamFetcher.resolve(videoId, quality)
-        Log.i(Tag, "flux $videoId via ${stream.source}/${stream.client}")
+        Log.i(Tag, "flux $videoId via ${stream.source}/${stream.client} (${stream.mimeType})")
         onStream(stream)
         val part = File(dir, "$videoId.${UUID.randomUUID().toString().take(8)}.part")
         val finished = AtomicBoolean(false)
         val input = GrowingInput(part) { last -> if (finished.get() && last.name.endsWith(".part")) last.delete() }
         input.expect(stream.contentLength ?: -1L)
+        val extension = with(StreamFetcher) { stream.fileExtension() }
         thread(name = "fetch-$videoId", isDaemon = true) {
             try {
                 FileOutputStream(part).use { out ->
                     StreamFetcher.fetch(videoId, quality, stream, out, cancelled = { input.isClosed }) { written, _ -> input.advance(written) }
                 }
                 finished.set(true)
-                input.finish(moveTo = File(dir, "$videoId.webm"))
+                input.finish(moveTo = File(dir, "$videoId$extension"))
                 if (input.isClosed) part.delete()
                 trim()
             } catch (error: FetchCancelled) {
@@ -73,5 +75,5 @@ class AudioCache(private val dir: File = AppDirs.cache) {
         }
     }
 
-    private fun files(): List<File> = dir.listFiles()?.filter { it.name.endsWith(".webm") }.orEmpty()
+    private fun files(): List<File> = dir.listFiles()?.filter { file -> AudioExt.any { file.name.endsWith(it) } }.orEmpty()
 }

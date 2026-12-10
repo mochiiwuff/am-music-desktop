@@ -11,7 +11,7 @@ interface MediaInput : Closeable {
     fun read(position: Long, buffer: ByteArray, offset: Int, size: Int): Int
 }
 
-class FileInput(file: File) : MediaInput {
+class FileInput(val file: File) : MediaInput {
     private val raf = RandomAccessFile(file, "r")
 
     override val length: Long = raf.length()
@@ -37,9 +37,35 @@ class GrowingInput(file: File, private val onClose: (File) -> Unit = {}) : Media
 
     override val length: Long get() = synchronized(lock) { total }
 
+    val path: File get() = synchronized(lock) { file }
+
     val downloaded: Long get() = synchronized(lock) { available }
 
     val isClosed: Boolean get() = synchronized(lock) { closed }
+
+    fun awaitBytes(needed: Long, timeoutMs: Long = 30_000L) = synchronized(lock) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (!closed && failure == null && available < needed && (total < 0 || available < total)) {
+            val wait = (deadline - System.currentTimeMillis()).coerceAtMost(250L)
+            if (wait <= 0L) break
+            lock.wait(wait)
+        }
+        failure?.let { throw IOException("téléchargement interrompu", it) }
+        if (closed) throw IOException("lecture interrompue")
+        available
+    }
+
+    fun awaitFinished(timeoutMs: Long = 120_000L) = synchronized(lock) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (!closed && failure == null && (total < 0 || available < total)) {
+            val wait = (deadline - System.currentTimeMillis()).coerceAtMost(250L)
+            if (wait <= 0L) break
+            lock.wait(wait)
+        }
+        failure?.let { throw IOException("téléchargement interrompu", it) }
+        if (closed) throw IOException("lecture interrompue")
+        if (total < 0 || available < total) throw IOException("téléchargement incomplet")
+    }
 
     fun expect(length: Long) = synchronized(lock) {
         if (total < 0 && length > 0) total = length

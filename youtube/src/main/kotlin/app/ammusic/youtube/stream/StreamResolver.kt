@@ -23,6 +23,8 @@ interface StreamSource {
     suspend fun resolve(videoId: String, quality: AudioQuality): StreamInfo
 
     suspend fun onRejected(videoId: String, stream: StreamInfo) {}
+
+    fun forget(videoId: String) {}
 }
 
 class StreamUnavailableException(val videoId: String, val causes: List<Throwable>) :
@@ -56,6 +58,11 @@ class StreamResolver(
     suspend fun reject(videoId: String) {
         val stream = cache.remove(videoId)?.info ?: return
         sources.firstOrNull { it.name == stream.source }?.onRejected(videoId, stream)
+    }
+
+    fun forget(videoId: String) {
+        cache.remove(videoId)
+        sources.forEach { it.forget(videoId) }
     }
 
     fun cached(videoId: String): StreamInfo? = cache[videoId]?.info

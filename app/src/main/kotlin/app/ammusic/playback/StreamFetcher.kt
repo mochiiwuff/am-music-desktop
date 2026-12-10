@@ -27,13 +27,13 @@ object StreamFetcher {
 
     fun resolve(videoId: String, quality: AudioQuality, sticky: Boolean = false): StreamInfo = runBlocking {
         var stream = YouTubeMusic.streams.resolve(videoId, quality, sticky)
-        repeat(2) {
-            if (stream.isOpus()) return@runBlocking stream
+        repeat(4) {
+            if (stream.isPlayable()) return@runBlocking stream
             Log.i(Tag, "$videoId : format ${stream.mimeType} ignoré (${stream.source}/${stream.client})")
             YouTubeMusic.streams.reject(videoId)
             stream = YouTubeMusic.streams.resolve(videoId, AudioQuality.Auto)
         }
-        if (!stream.isOpus()) throw UnsupportedStreamException("aucun flux Opus pour $videoId")
+        if (!stream.isPlayable()) throw UnsupportedStreamException("aucun flux audio pour $videoId")
         stream
     }
 
@@ -109,5 +109,22 @@ object StreamFetcher {
         return written
     }
 
-    private fun StreamInfo.isOpus(): Boolean = mimeType?.contains("webm", ignoreCase = true) ?: true
+    fun StreamInfo.fileExtension(): String = if (isAac()) ".m4a" else ".webm"
+}
+
+internal fun StreamInfo.isPlayable(): Boolean = isOpus() || isAac()
+
+internal fun StreamInfo.isOpus(): Boolean =
+    mimeType?.contains("webm", ignoreCase = true) == true ||
+        (mimeType.isNullOrBlank() && url.contains("mime=audio%2Fwebm", ignoreCase = true))
+
+internal fun StreamInfo.isAac(): Boolean {
+    val mime = mimeType.orEmpty()
+    if (mime.contains("mp4", ignoreCase = true) || mime.contains("m4a", ignoreCase = true) || mime.contains("aac", ignoreCase = true)) {
+        return true
+    }
+    return mime.isBlank() && (
+        url.contains("mime=audio%2Fmp4", ignoreCase = true) ||
+            url.contains("mime=audio%2Faac", ignoreCase = true)
+        )
 }
