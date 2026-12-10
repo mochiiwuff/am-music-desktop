@@ -52,6 +52,7 @@ import java.io.File
 import java.util.Locale
 
 fun main(args: Array<String>) {
+    if (System.getenv("SKIKO_RENDER_API") == null) System.setProperty("skiko.renderApi", "OPENGL")
     var activate: () -> Unit = {}
     if (!SingleInstance.acquire { EventQueue.invokeLater { activate() } }) return
     LogFile.start()
