@@ -9,6 +9,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -19,13 +20,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
+@Immutable
+data class Accent(val light: Color, val dark: Color) {
+    fun on(dark: Boolean): Color = if (dark) this.dark else light
+}
+
 val AccentChoices = listOf(
-    Color(0xFFFF3B5C),
-    Color(0xFFFF7A3D),
-    Color(0xFFF2B63C),
-    Color(0xFF3DD68C),
-    Color(0xFF4C9BFF),
-    Color(0xFFA67BFF),
+    Accent(Color(0xFFFA2D48), Color(0xFFFF375F)),
+    Accent(Color(0xFFFF9500), Color(0xFFFF9F0A)),
+    Accent(Color(0xFFE8A900), Color(0xFFFFD60A)),
+    Accent(Color(0xFF34C759), Color(0xFF30D158)),
+    Accent(Color(0xFF007AFF), Color(0xFF0A84FF)),
+    Accent(Color(0xFFAF52DE), Color(0xFFBF5AF2)),
 )
 
 @Immutable
@@ -39,46 +45,58 @@ data class AmColors(
     val textTertiary: Color,
     val hairline: Color,
     val accent: Color,
+    val onAccent: Color,
     val glass: Color,
     val hover: Color,
     val selection: Color,
     val isDark: Boolean,
 )
 
+object AmGround {
+    val Dark = Color(0xFF1C1C1E)
+    val Light = Color(0xFFFCFCFD)
+    val DarkInk = Color(0xFFF5F5F7)
+    val LightInk = Color(0xFF1D1D1F)
+}
+
+private fun readableOn(accent: Color): Color = if (accent.luminance() > 0.55f) AmGround.LightInk else Color(0xFFFEFEFE)
+
 private fun darkColors(accent: Color) = AmColors(
-    background = Color(0xFF0C0C0E),
-    sidebar = Color(0xFF141416),
-    surface = Color(0xFF1C1C1E),
-    surfaceHigh = Color(0xFF2C2C2E),
-    text = Color(0xFFF5F5F7),
-    textSecondary = Color(0xFFAEAEB2),
-    textTertiary = Color(0xFF6E6E73),
-    hairline = Color(0x1AFFFFFF),
+    background = AmGround.Dark,
+    sidebar = Color(0xFF262628),
+    surface = Color(0xFF2C2C2E),
+    surfaceHigh = Color(0xFF3A3A3C),
+    text = AmGround.DarkInk,
+    textSecondary = Color(0xFFA1A1A6),
+    textTertiary = Color(0xFF7C7C81),
+    hairline = Color(0x1CFFFFFF),
     accent = accent,
-    glass = Color(0xFF161618),
-    hover = Color(0x14FFFFFF),
-    selection = Color(0x24FFFFFF),
+    onAccent = readableOn(accent),
+    glass = Color(0xFF242426),
+    hover = Color(0x0FFFFFFF),
+    selection = Color(0x21FFFFFF),
     isDark = true,
 )
 
 private fun lightColors(accent: Color) = AmColors(
-    background = Color(0xFFFBFAFA),
-    sidebar = Color(0xFFF2F0F1),
-    surface = Color(0xFFF1EFF0),
-    surfaceHigh = Color(0xFFE6E3E6),
-    text = Color(0xFF151316),
-    textSecondary = Color(0xFF6A656D),
-    textTertiary = Color(0xFF9C97A0),
-    hairline = Color(0x17000000),
+    background = AmGround.Light,
+    sidebar = Color(0xFFF0F0F3),
+    surface = Color(0xFFF2F2F5),
+    surfaceHigh = Color(0xFFE5E5EA),
+    text = AmGround.LightInk,
+    textSecondary = Color(0xFF6E6E73),
+    textTertiary = Color(0xFF8A8A8E),
+    hairline = Color(0x1A000000),
     accent = accent,
-    glass = Color(0xFFF8F6F7),
+    onAccent = readableOn(accent),
+    glass = Color(0xFFF7F7F9),
     hover = Color(0x0A000000),
     selection = Color(0x14000000),
     isDark = false,
 )
 
 private fun inter(opticalSize: Float) = FontFamily(
-    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { weight ->
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
         Font(
             resource = "fonts/Inter.ttf",
             weight = weight,
@@ -88,8 +106,11 @@ private fun inter(opticalSize: Float) = FontFamily(
     },
 )
 
-private val InterDisplay = inter(32f)
-private val InterText = inter(14f)
+private val Display = inter(32f)
+private val Title = inter(26f)
+private val Section = inter(21f)
+private val Reading = inter(15f)
+private val Small = inter(14f)
 
 @Immutable
 data class AmType(
@@ -106,28 +127,29 @@ data class AmType(
 )
 
 private val Type = AmType(
-    hero = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.ExtraBold, fontSize = 56.sp, lineHeight = 60.sp, letterSpacing = (-0.045).em),
-    largeTitle = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.038).em),
-    title = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.032).em),
-    section = TextStyle(fontFamily = InterDisplay, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.026).em),
-    headline = TextStyle(fontFamily = InterText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.014).em),
-    body = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = (-0.011).em),
-    subhead = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.008).em),
-    footnote = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.em),
-    caption = TextStyle(fontFamily = InterText, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.01.em),
-    label = TextStyle(fontFamily = InterText, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.08.em),
+    hero = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 52.sp, lineHeight = 56.sp, letterSpacing = (-0.022).em),
+    largeTitle = TextStyle(fontFamily = Display, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.014).em),
+    title = TextStyle(fontFamily = Title, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 31.sp, letterSpacing = (-0.011).em),
+    section = TextStyle(fontFamily = Section, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp, letterSpacing = (-0.008).em),
+    headline = TextStyle(fontFamily = Reading, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.011).em),
+    body = TextStyle(fontFamily = Reading, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = (-0.011).em),
+    subhead = TextStyle(fontFamily = Small, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 19.sp, letterSpacing = (-0.006).em),
+    footnote = TextStyle(fontFamily = Small, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.002).em),
+    caption = TextStyle(fontFamily = Small, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.004.em),
+    label = TextStyle(fontFamily = Small, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.012.em),
 )
 
 object AmShape {
-    val nav = 10.dp
-    val control = 12.dp
-    val art = 14.dp
-    val card = 16.dp
-    val hero = 20.dp
-    val sheet = 22.dp
+    val nav = 8.dp
+    val control = 8.dp
+    val art = 10.dp
+    val card = 14.dp
+    val hero = 16.dp
+    val sheet = 18.dp
+    val panel = 14.dp
 }
 
-private val LocalColors = staticCompositionLocalOf { darkColors(AccentChoices.first()) }
+private val LocalColors = staticCompositionLocalOf { darkColors(AccentChoices.first().dark) }
 
 object AmTheme {
     val colors: AmColors
@@ -142,8 +164,8 @@ private fun animated(target: Color): Color {
 }
 
 @Composable
-fun AmTheme(dark: Boolean, accent: Color, content: @Composable () -> Unit) {
-    val target = if (dark) darkColors(accent) else lightColors(accent)
+fun AmTheme(dark: Boolean, accent: Accent, content: @Composable () -> Unit) {
+    val target = if (dark) darkColors(accent.dark) else lightColors(accent.light)
     val colors = AmColors(
         background = animated(target.background),
         sidebar = animated(target.sidebar),
@@ -154,6 +176,7 @@ fun AmTheme(dark: Boolean, accent: Color, content: @Composable () -> Unit) {
         textTertiary = animated(target.textTertiary),
         hairline = animated(target.hairline),
         accent = animated(target.accent),
+        onAccent = animated(target.onAccent),
         glass = animated(target.glass),
         hover = animated(target.hover),
         selection = animated(target.selection),

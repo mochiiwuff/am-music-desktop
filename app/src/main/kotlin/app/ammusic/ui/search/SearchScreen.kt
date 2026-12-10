@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +54,7 @@ import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtArtist
 import app.ammusic.youtube.model.YtItem
 import app.ammusic.youtube.model.YtSearchFilter
@@ -186,7 +186,7 @@ private fun FilterBar(selected: YtSearchFilter?, onSelect: (YtSearchFilter?) -> 
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                AmText(label, style = AmTheme.type.subhead.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium), color = if (active) Color.White else colors.text)
+                AmText(label, style = AmTheme.type.subhead.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal), color = if (active) colors.onAccent else colors.text)
             }
         }
     }
@@ -204,7 +204,7 @@ private fun TopResults(items: List<YtItem>) {
         Column(
             Modifier
                 .width(380.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(ContinuousShape(20.dp))
                 .background(if (hovered) colors.surfaceHigh else colors.surface)
                 .hoverable(source)
                 .onSecondaryClick { at -> actions.menu(first, at, emptyList()) }
@@ -220,7 +220,7 @@ private fun TopResults(items: List<YtItem>) {
                     Modifier.size(42.dp).pressable(scale = 0.9f, label = tr("Écouter", "Play")) { actions.playItem(first) }.clip(CircleShape).background(colors.accent),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AmIcon(AmIcons.Play, tint = Color.White, size = 18.dp, modifier = Modifier.padding(start = 2.dp))
+                    AmIcon(AmIcons.Play, tint = colors.onAccent, size = 18.dp, modifier = Modifier.padding(start = 2.dp))
                 }
             }
         }
@@ -263,7 +263,7 @@ private fun HistoryRow(entry: String, onClick: () -> Unit, onRemove: () -> Unit)
             .padding(horizontal = PagePadding - 10.dp)
             .width(560.dp)
             .height(40.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(if (hovered) colors.hover else Color.Transparent)
             .hoverable(source)
             .pressable(scale = 0.99f, source = source, onClick = onClick)

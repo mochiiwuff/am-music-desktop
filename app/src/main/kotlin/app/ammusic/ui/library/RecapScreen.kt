@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +57,7 @@ import app.ammusic.ui.components.pressable
 import app.ammusic.ui.player.ArtworkWash
 import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.tr
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -167,12 +166,12 @@ private fun Hero(recap: Recap, period: RecapPeriod, modifier: Modifier) {
         RecapPeriod.Year -> tr("cette année", "this year")
         RecapPeriod.All -> tr("depuis le début", "since the start")
     }
-    Box(modifier.shadow(20.dp, RoundedCornerShape(22.dp), ambientColor = Color(0x40000000), spotColor = Color(0x59000000)).clip(RoundedCornerShape(22.dp))) {
+    Box(modifier.shadow(20.dp, ContinuousShape(22.dp), ambientColor = Color(0x40000000), spotColor = Color(0x59000000)).clip(ContinuousShape(22.dp))) {
         ArtworkWash(recap.tracks.firstOrNull()?.track?.thumbnail, palette, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().padding(26.dp), verticalArrangement = Arrangement.SpaceBetween) {
             AmText(
-                text = tr("Minutes d'écoute", "Minutes listened").uppercase(),
-                style = AmTheme.type.caption.copy(letterSpacing = 0.1.em, fontWeight = FontWeight.SemiBold),
+                text = tr("Minutes d'écoute", "Minutes listened"),
+                style = AmTheme.type.subhead.copy(fontWeight = FontWeight.SemiBold),
                 color = Color(0xCCFFFFFF),
             )
             Column {
@@ -209,7 +208,7 @@ private fun TopArtist(artist: RankedArtist, modifier: Modifier) {
     val open = artist.artistId?.let { id -> Modifier.pressable(scale = 0.98f, label = artist.name) { actions.navigate(ArtistRoute(id, artist.name, null)) } } ?: Modifier
     Column(modifier.then(open)) {
         Cover(artist.cover, Modifier.size(150.dp), circle = true, requestSize = TileCoverSize, elevated = true)
-        AmText(tr("Artiste n°1", "Top artist").uppercase(), style = AmTheme.type.caption.copy(letterSpacing = 0.1.em, fontWeight = FontWeight.SemiBold), color = colors.accent, modifier = Modifier.padding(top = 18.dp))
+        AmText(tr("Artiste n°1", "Top artist"), style = AmTheme.type.subhead.copy(fontWeight = FontWeight.SemiBold), color = colors.accent, modifier = Modifier.padding(top = 18.dp))
         AmText(artist.name, style = AmTheme.type.title, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
         AmText("${artist.plays} ${counted(artist.plays, "écoute", "play")} · ${artist.minutes} min", style = AmTheme.type.subhead, color = colors.textSecondary)
     }
@@ -224,7 +223,7 @@ private fun RankedTrackRow(index: Int, ranked: RankedTrack, onClick: () -> Unit)
         Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(if (hovered) colors.hover else Color.Transparent)
             .hoverable(source)
             .pressable(scale = 0.99f, source = source, onDoubleClick = onClick, onClick = {})

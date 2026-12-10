@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.tr
 
 @Immutable
@@ -99,10 +99,10 @@ fun PromptHost(request: PromptRequest?, onDismiss: () -> Unit) {
                     scaleX = 0.94f + 0.06f * p
                     scaleY = scaleX
                 }
-                .shadow(36.dp, RoundedCornerShape(16.dp), ambientColor = Color(0x66000000), spotColor = Color(0x80000000))
-                .clip(RoundedCornerShape(16.dp))
+                .shadow(36.dp, ContinuousShape(16.dp), ambientColor = Color(0x66000000), spotColor = Color(0x80000000))
+                .clip(ContinuousShape(16.dp))
                 .background(colors.surface)
-                .border(0.5.dp, colors.hairline, RoundedCornerShape(16.dp))
+                .border(0.5.dp, colors.hairline, ContinuousShape(16.dp))
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

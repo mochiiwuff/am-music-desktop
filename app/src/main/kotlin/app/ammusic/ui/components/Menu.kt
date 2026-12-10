@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import kotlin.math.roundToInt
 
 private val Destructive = Color(0xFFFF453A)
@@ -130,7 +130,7 @@ private fun Anchored(at: Offset, below: Boolean, flipFrom: Float? = null, conten
 @Composable
 private fun MenuPanel(entries: List<MenuEntry>, onDismiss: () -> Unit, onSubmenu: (MenuEntry.Submenu?, Rect?) -> Unit) {
     val colors = AmTheme.colors
-    val shape = RoundedCornerShape(14.dp)
+    val shape = ContinuousShape(12.dp)
     val appear = remember { Animatable(0.96f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, AmMotion.enter(220)) }
     Column(
@@ -205,7 +205,7 @@ private fun MenuRow(
     LaunchedEffect(hovered) { if (hovered) onHover() }
     val tint = when {
         !enabled -> colors.textTertiary
-        hovered -> Color.White
+        hovered -> colors.onAccent
         destructive -> Destructive
         else -> colors.text
     }
@@ -213,7 +213,7 @@ private fun MenuRow(
         modifier
             .fillMaxWidth()
             .height(30.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(ContinuousShape(7.dp))
             .background(if (hovered) colors.accent else Color.Transparent)
             .hoverable(source)
             .pressable(scale = 1f, label = label, enabled = enabled, source = source, onClick = onClick)

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,6 +51,7 @@ import app.ammusic.ui.components.PagePadding
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.tr
 import kotlin.math.roundToInt
 
@@ -92,9 +92,9 @@ private fun Presets(choices: List<Pair<String, String>>, selected: String, modif
     val colors = AmTheme.colors
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(ContinuousShape(14.dp))
             .background(colors.surface)
-            .border(0.5.dp, colors.hairline, RoundedCornerShape(14.dp))
+            .border(0.5.dp, colors.hairline, ContinuousShape(14.dp))
             .padding(6.dp),
     ) {
         choices.forEach { (id, label) ->
@@ -105,7 +105,7 @@ private fun Presets(choices: List<Pair<String, String>>, selected: String, modif
                 Modifier
                     .fillMaxWidth()
                     .height(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(ContinuousShape(8.dp))
                     .background(if (chosen) colors.selection else if (hovered) colors.hover else Color.Transparent)
                     .hoverable(source)
                     .pressable(scale = 0.99f, label = label, source = source) { UserSettings.update { copy(eqPreset = id) } }
@@ -134,9 +134,9 @@ private fun CurveCard(gains: List<Int>, enabled: Boolean, onChange: (Int, Int) -
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(ContinuousShape(18.dp))
             .background(colors.surface)
-            .border(0.5.dp, colors.hairline, RoundedCornerShape(18.dp))
+            .border(0.5.dp, colors.hairline, ContinuousShape(18.dp))
             .padding(top = 20.dp, bottom = 14.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(280.dp).padding(horizontal = 22.dp)) {

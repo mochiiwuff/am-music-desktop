@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,10 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,9 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.text.font.FontWeight
@@ -70,8 +72,10 @@ import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.library.storageSize
 import app.ammusic.ui.theme.AccentChoices
+import app.ammusic.ui.theme.AmGround
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.stream.AudioQuality
 import app.ammusic.youtube.tr
 import kotlinx.coroutines.Dispatchers
@@ -326,18 +330,38 @@ private fun equalizerLabel(preset: String): String = when (preset) {
 }
 
 @Composable
-private fun Group(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+private fun Group(title: String, footer: String? = null, content: @Composable () -> Unit) {
     val colors = AmTheme.colors
+    val cuts = remember { mutableStateListOf<Int>() }
     Column(Modifier.padding(top = 26.dp)) {
         AmText(title, style = AmTheme.type.headline, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.surface)
-                .border(0.5.dp, colors.hairline, RoundedCornerShape(16.dp)),
+        Layout(
             content = content,
-        )
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ContinuousShape(16.dp))
+                .background(colors.surface)
+                .border(0.5.dp, colors.hairline, ContinuousShape(16.dp))
+                .drawBehind {
+                    val start = 16.dp.toPx()
+                    cuts.forEach { y -> drawLine(colors.hairline, Offset(start, y - 0.5f), Offset(size.width, y - 0.5f), 1f) }
+                },
+        ) { measurables, constraints ->
+            val rows = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+            layout(constraints.maxWidth, rows.sumOf { it.height }) {
+                val next = ArrayList<Int>()
+                var y = 0
+                rows.forEach { row ->
+                    if (row.height > 0 && y > 0) next += y
+                    row.place(0, y)
+                    y += row.height
+                }
+                if (next != cuts) {
+                    cuts.clear()
+                    cuts.addAll(next)
+                }
+            }
+        }
         if (footer != null) AmText(footer, style = AmTheme.type.footnote, color = colors.textSecondary, modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp))
     }
 }
@@ -362,8 +386,10 @@ private fun Line(label: String, detail: String? = null, control: @Composable () 
 
 @Composable
 private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
+    val dark = AmTheme.colors.isDark
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AccentChoices.forEachIndexed { index, color ->
+        AccentChoices.forEachIndexed { index, accent ->
+            val color = accent.on(dark)
             val chosen = index == selected
             val ring by animateFloatAsState(if (chosen) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 600f), label = "ring")
             Box(
@@ -377,7 +403,7 @@ private fun Swatches(selected: Int, onSelect: (Int) -> Unit) {
                     .background(color),
                 contentAlignment = Alignment.Center,
             ) {
-                AmIcon(AmIcons.Check, tint = Color.White, size = 11.dp, modifier = Modifier.graphicsLayer { alpha = ring })
+                AmIcon(AmIcons.Check, tint = if (color.luminance() > 0.55f) AmGround.LightInk else Color.White, size = 11.dp, modifier = Modifier.graphicsLayer { alpha = ring })
             }
         }
     }
@@ -392,9 +418,9 @@ private fun AccountCard(name: String?, email: String?, avatar: String?, onSignIn
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(ContinuousShape(20.dp))
             .background(background)
-            .border(0.5.dp, colors.hairline, RoundedCornerShape(20.dp))
+            .border(0.5.dp, colors.hairline, ContinuousShape(20.dp))
             .hoverable(source)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,

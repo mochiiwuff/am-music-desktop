@@ -193,7 +193,7 @@ private fun Hero(
                         Modifier.size(48.dp).pressable(scale = 0.9f, enabled = canPlay, onClick = onPlay).clip(CircleShape).background(if (canPlay) colors.accent else colors.surfaceHigh),
                         contentAlignment = Alignment.Center,
                     ) {
-                        AmIcon(AmIcons.Play, tint = Color.White, size = 20.dp, modifier = Modifier.padding(start = 3.dp))
+                        AmIcon(AmIcons.Play, tint = if (canPlay) colors.onAccent else colors.textTertiary, size = 20.dp, modifier = Modifier.padding(start = 3.dp))
                     }
                 }
                 PillButton(tr("Aléatoire", "Shuffle"), onClick = onShuffle, icon = AmIcons.Shuffle, enabled = canPlay)

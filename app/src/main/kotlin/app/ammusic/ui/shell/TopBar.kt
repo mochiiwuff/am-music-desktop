@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,10 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -70,6 +71,7 @@ import app.ammusic.ui.components.ListCoverSize
 import app.ammusic.ui.components.LocalActions
 import app.ammusic.ui.components.ThinSlider
 import app.ammusic.ui.components.Tooltip
+import app.ammusic.ui.components.glass
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.onWheel
@@ -78,9 +80,11 @@ import app.ammusic.ui.player.PlayPauseIcon
 import app.ammusic.ui.player.formatTime
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.tr
 
 val TopBarHeight = 66.dp
+private val TopSlot = 200.dp
 
 enum class Panel { Lyrics, Queue }
 
@@ -88,21 +92,34 @@ enum class Panel { Lyrics, Queue }
 fun TopBar(player: PlayerModel, panel: Panel?, onPanel: (Panel) -> Unit, onExpand: () -> Unit, modifier: Modifier = Modifier) {
     val state by player.state.collectAsState()
     Row(
-        modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = 14.dp),
+        modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Transport(player, state, Modifier.width(200.dp))
-        Box(Modifier.weight(1f).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(TopSlot)) {
+            Transport(player, state, Modifier.capsule())
+        }
+        Box(Modifier.weight(1f).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             Lcd(player, state, onExpand, Modifier.widthIn(max = 520.dp).fillMaxWidth())
         }
-        Row(Modifier.width(200.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            VolumeControl(player, Modifier.width(118.dp))
-            Spacer(Modifier.width(4.dp))
-            IconButton(AmIcons.Lyrics, tr("Paroles", "Lyrics"), { onPanel(Panel.Lyrics) }, tint = if (panel == Panel.Lyrics) AmTheme.colors.accent else AmTheme.colors.textSecondary, active = panel == Panel.Lyrics)
-            IconButton(AmIcons.Queue, tr("À suivre", "Up next"), { onPanel(Panel.Queue) }, tint = if (panel == Panel.Queue) AmTheme.colors.accent else AmTheme.colors.textSecondary, active = panel == Panel.Queue)
+        Box(Modifier.width(TopSlot), contentAlignment = Alignment.CenterEnd) {
+            Row(Modifier.capsule(), verticalAlignment = Alignment.CenterVertically) {
+                VolumeControl(player, Modifier.width(104.dp))
+                Spacer(Modifier.width(2.dp))
+                IconButton(AmIcons.Lyrics, tr("Paroles", "Lyrics"), { onPanel(Panel.Lyrics) }, tint = if (panel == Panel.Lyrics) AmTheme.colors.accent else AmTheme.colors.textSecondary, active = panel == Panel.Lyrics)
+                IconButton(AmIcons.Queue, tr("À suivre", "Up next"), { onPanel(Panel.Queue) }, tint = if (panel == Panel.Queue) AmTheme.colors.accent else AmTheme.colors.textSecondary, active = panel == Panel.Queue)
+            }
         }
     }
 }
+
+@Composable
+private fun Modifier.lift(shape: Shape): Modifier {
+    val dark = AmTheme.colors.isDark
+    return shadow(8.dp, shape, ambientColor = Color.Black.copy(alpha = if (dark) 0.3f else 0.06f), spotColor = Color.Black.copy(alpha = if (dark) 0.4f else 0.12f))
+}
+
+@Composable
+private fun Modifier.capsule(): Modifier = height(44.dp).lift(CircleShape).glass(CircleShape, bordered = true).padding(horizontal = 5.dp)
 
 @Composable
 private fun Transport(player: PlayerModel, state: PlayerState, modifier: Modifier) {
@@ -163,21 +180,19 @@ private fun Lcd(player: PlayerModel, state: PlayerState, onExpand: () -> Unit, m
     val track = state.track
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
-    val shell by animateColorAsState(
-        when {
-            track == null -> colors.text.copy(alpha = if (colors.isDark) 0.04f else 0.035f)
-            hovered -> colors.text.copy(alpha = if (colors.isDark) 0.09f else 0.07f)
-            else -> colors.text.copy(alpha = if (colors.isDark) 0.06f else 0.045f)
-        },
+    val shape = ContinuousShape(14.dp)
+    val wash by animateColorAsState(
+        if (hovered && track != null) colors.text.copy(alpha = if (colors.isDark) 0.05f else 0.03f) else Color.Transparent,
         AmMotion.hover(),
-        label = "lcdShell",
+        label = "lcdWash",
     )
     val heart by animateFloatAsState(if (track != null && (hovered || state.liked)) 1f else 0f, AmMotion.enter(AmMotion.Quick), label = "lcdHeart")
     Box(
         modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(shell)
+            .height(52.dp)
+            .lift(shape)
+            .glass(shape, bordered = true)
+            .background(wash)
             .hoverable(source)
             .onSecondaryClick { at -> track?.let { actions.menu(it, at, emptyList()) } },
     ) {
@@ -190,11 +205,11 @@ private fun Lcd(player: PlayerModel, state: PlayerState, onExpand: () -> Unit, m
             }
             Row(Modifier.fillMaxSize().padding(start = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Tooltip(tr("Ouvrir le lecteur", "Open player")) {
-                    Crossfade(track?.thumbnail, Modifier.size(44.dp), animationSpec = AmMotion.enter(AmMotion.Medium), label = "lcdCover") { url ->
+                    Crossfade(track?.thumbnail, Modifier.size(40.dp), animationSpec = AmMotion.enter(AmMotion.Medium), label = "lcdCover") { url ->
                         Cover(url, Modifier.fillMaxSize().pressable(scale = 0.94f, label = tr("Ouvrir le lecteur", "Open player"), onClick = onExpand), corner = 8.dp, requestSize = ListCoverSize)
                     }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, end = 4.dp, top = 6.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, end = 4.dp, top = 5.dp)) {
                     AnimatedContent(
                         targetState = track,
                         transitionSpec = { AmMotion.rise(density, 6) togetherWith fadeOut(AmMotion.exit(100)) },

@@ -1,10 +1,8 @@
 package app.ammusic.ui.player
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -22,10 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import app.ammusic.ui.components.AmIcon
 import app.ammusic.ui.components.AmIcons
-import app.ammusic.ui.components.Cover
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.youtube.model.thumbnailAt
@@ -50,9 +44,12 @@ import coil3.request.SuccessResult
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 @Immutable
 data class PlayerColors(val base: Color, val glow: Color, val shade: Color)
@@ -148,47 +145,57 @@ fun rememberPlayerColors(artworkUrl: String?, stiffness: Float = 18f): PlayerCol
 
 @Composable
 fun ArtworkWash(url: String?, colors: PlayerColors, modifier: Modifier = Modifier, moving: Boolean = false) {
-    val turn = remember { Animatable(0f) }
-    LaunchedEffect(moving) {
-        if (!moving || AmMotion.reduced) return@LaunchedEffect
-        while (true) turn.animateTo(turn.value + 360f, tween(150_000, easing = LinearEasing))
+    val live = moving && !AmMotion.reduced
+    val drift by animateFloatAsState(if (live) 1f else 0f, AmMotion.settle(), label = "washDrift")
+    val phase = remember { Animatable(0f) }
+    LaunchedEffect(live, url) {
+        if (!live) return@LaunchedEffect
+        while (true) phase.animateTo(phase.value + (2f * PI).toFloat(), tween(40_000, easing = LinearEasing))
     }
-    Box(modifier.fillMaxSize().clipToBounds().drawBehind { drawRect(colors.base) }) {
-        Crossfade(url, animationSpec = tween(900, easing = AmMotion.InOut), label = "wash") { shown ->
-            Cover(
-                url = shown,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(72.dp, BlurredEdgeTreatment.Rectangle)
-                    .graphicsLayer {
-                        scaleX = 1.9f
-                        scaleY = 1.9f
-                        rotationZ = turn.value
-                    },
-                corner = 0.dp,
-                requestSize = 240,
-                placeholder = false,
-            )
-        }
-        Canvas(Modifier.fillMaxSize()) {
-            val radius = size.maxDimension * 0.9f
-            drawRect(colors.base.copy(alpha = 0.42f))
-            drawRect(
-                Brush.radialGradient(
-                    listOf(colors.glow.copy(alpha = 0.7f), Color.Transparent),
-                    Offset(size.width * 0.28f, size.height * 0.18f),
-                    radius,
-                ),
-            )
-            drawRect(
-                Brush.radialGradient(
-                    listOf(colors.shade.copy(alpha = 0.5f), Color.Transparent),
-                    Offset(size.width * 0.82f, size.height * 0.88f),
-                    radius * 0.8f,
-                ),
-            )
-            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.12f), Color.Black.copy(alpha = 0.7f))))
-        }
+    val t = phase.value
+    Canvas(modifier.fillMaxSize().clipToBounds()) {
+        drawRect(colors.base)
+        val w = size.width
+        val h = size.height
+        val span = size.maxDimension
+        val amount = drift
+        val glowAt = Offset(
+            w * (0.30f + 0.10f * sin(t) * amount),
+            h * (0.22f + 0.08f * cos(t * 0.85f) * amount),
+        )
+        val shadeAt = Offset(
+            w * (0.78f + 0.09f * cos(t * 0.7f + 1.2f) * amount),
+            h * (0.78f + 0.10f * sin(t * 0.9f + 0.4f) * amount),
+        )
+        val midAt = Offset(
+            w * (0.52f + 0.08f * sin(t * 0.55f + 2.1f) * amount),
+            h * (0.48f + 0.07f * cos(t * 0.65f + 0.8f) * amount),
+        )
+        val glowR = span * (0.72f + 0.04f * sin(t * 1.3f) * amount)
+        val shadeR = span * (0.62f + 0.03f * cos(t * 1.1f) * amount)
+        val midR = span * (0.48f + 0.03f * sin(t * 0.9f + 1f) * amount)
+        drawRect(
+            Brush.radialGradient(
+                listOf(colors.glow.copy(alpha = 0.58f), colors.glow.copy(alpha = 0.18f), Color.Transparent),
+                glowAt,
+                glowR,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                listOf(colors.shade.copy(alpha = 0.48f), colors.shade.copy(alpha = 0.12f), Color.Transparent),
+                shadeAt,
+                shadeR,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                listOf(colors.glow.copy(alpha = 0.22f), Color.Transparent),
+                midAt,
+                midR,
+            ),
+        )
+        drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.62f))))
     }
 }
 

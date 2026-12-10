@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import app.ammusic.ui.components.fullWidth
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtItem
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.tr
@@ -207,7 +207,7 @@ private fun NewPlaylistTile(onClick: () -> Unit) {
     val hovered = source.hovered()
     Column(Modifier.hoverable(source).pressable(scale = 0.97f, label = tr("Nouvelle playlist", "New playlist"), source = source, onClick = onClick)) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(if (hovered) colors.surfaceHigh else colors.surface),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(ContinuousShape(14.dp)).background(if (hovered) colors.surfaceHigh else colors.surface),
             contentAlignment = Alignment.Center,
         ) {
             AmIcon(AmIcons.Plus, tint = colors.accent, size = 34.dp)

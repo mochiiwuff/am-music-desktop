@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -66,23 +65,27 @@ import app.ammusic.ui.theme.AmTheme
 fun SegmentedControl(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val colors = AmTheme.colors
     val position by animateFloatAsState(selected.toFloat(), AmMotion.settle(), label = "segment")
-    val pill = if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White
+    val pill = if (colors.isDark) Color.White.copy(alpha = 0.2f) else Color.White
     Row(
         modifier
-            .height(30.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.text.copy(alpha = 0.07f))
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(colors.text.copy(alpha = if (colors.isDark) 0.08f else 0.06f))
             .drawBehind {
                 val cell = size.width / options.size
                 val inset = 2.dp.toPx()
-                drawRoundRect(pill, Offset(position * cell + inset, inset), Size(cell - 2 * inset, size.height - 2 * inset), CornerRadius(6.dp.toPx()))
+                val thumb = Size(cell - 2 * inset, size.height - 2 * inset)
+                val at = Offset(position * cell + inset, inset)
+                val round = CornerRadius(thumb.height / 2f)
+                if (!colors.isDark) drawRoundRect(Color.Black.copy(alpha = 0.08f), at + Offset(0f, 1.dp.toPx()), thumb, round)
+                drawRoundRect(pill, at, thumb, round)
             },
     ) {
         options.forEachIndexed { index, option ->
             Box(Modifier.weight(1f).fillMaxHeight().pressable(scale = 0.97f, label = option) { onSelect(index) }, contentAlignment = Alignment.Center) {
                 AmText(
                     text = option,
-                    style = AmTheme.type.footnote.copy(fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Medium),
+                    style = AmTheme.type.footnote.copy(fontWeight = if (index == selected) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (index == selected) colors.text else colors.textSecondary,
                     maxLines = 1,
                     modifier = Modifier.padding(horizontal = 12.dp),
@@ -219,16 +222,16 @@ fun AmTextField(
     val colors = AmTheme.colors
     var focused by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { if (focused) TextFocus.changed(false) } }
-    val border by animateColorAsState(if (focused) colors.accent.copy(alpha = 0.7f) else Color.Transparent, AmMotion.hover(), label = "fieldBorder")
+    val border by animateColorAsState(if (focused) colors.accent.copy(alpha = 0.55f) else Color.Transparent, AmMotion.hover(), label = "fieldBorder")
     Row(
         modifier
             .height(height)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .background(colors.text.copy(alpha = if (focused) 0.1f else 0.07f))
             .drawBehind {
-                drawRoundRect(border, cornerRadius = CornerRadius(8.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+                drawRoundRect(border, cornerRadius = CornerRadius(size.height / 2f), style = Stroke(2.dp.toPx()))
             }
-            .padding(horizontal = 9.dp),
+            .padding(start = 11.dp, end = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -271,10 +274,10 @@ fun scrollbarStyle(): ScrollbarStyle {
     val colors = AmTheme.colors
     return ScrollbarStyle(
         minimalHeight = 32.dp,
-        thickness = 7.dp,
+        thickness = 6.dp,
         shape = CircleShape,
-        hoverDurationMillis = 250,
-        unhoverColor = colors.text.copy(alpha = 0.16f),
-        hoverColor = colors.text.copy(alpha = 0.34f),
+        hoverDurationMillis = AmMotion.Quick,
+        unhoverColor = colors.text.copy(alpha = 0.12f),
+        hoverColor = colors.text.copy(alpha = 0.3f),
     )
 }

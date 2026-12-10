@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +53,7 @@ import app.ammusic.ui.components.AmText
 import app.ammusic.ui.components.PillButton
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.Log
 import app.ammusic.youtube.tr
 import kotlinx.coroutines.Job
@@ -110,10 +110,10 @@ fun LoginDialog(account: AccountStore, onDone: (Boolean) -> Unit) {
                     scaleX = 0.94f + 0.06f * appear.value
                     scaleY = scaleX
                 }
-                .shadow(36.dp, RoundedCornerShape(18.dp), ambientColor = Color(0x66000000), spotColor = Color(0x80000000))
-                .clip(RoundedCornerShape(18.dp))
+                .shadow(36.dp, ContinuousShape(18.dp), ambientColor = Color(0x66000000), spotColor = Color(0x80000000))
+                .clip(ContinuousShape(18.dp))
                 .background(colors.surface)
-                .border(0.5.dp, colors.hairline, RoundedCornerShape(18.dp))
+                .border(0.5.dp, colors.hairline, ContinuousShape(18.dp))
                 .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

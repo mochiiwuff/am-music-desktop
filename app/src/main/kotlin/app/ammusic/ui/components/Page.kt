@@ -3,7 +3,6 @@ package app.ammusic.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.VerticalScrollbar
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,7 +30,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -39,8 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
@@ -165,15 +161,10 @@ fun ScrollRow(
 private fun Arrow(icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
     val colors = AmTheme.colors
     Box(
-        modifier
-            .size(36.dp)
-            .shadow(10.dp, CircleShape)
-            .pressable(scale = 0.9f, onClick = onClick)
-            .clip(CircleShape)
-            .background(colors.surfaceHigh),
+        modifier.size(36.dp).pressable(scale = 0.9f, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AmIcon(icon, tint = colors.text, size = 18.dp)
+        AmIcon(icon, tint = colors.text, size = 20.dp)
     }
 }
 

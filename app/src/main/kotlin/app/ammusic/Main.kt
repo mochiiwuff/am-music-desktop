@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
@@ -32,6 +31,7 @@ import app.ammusic.platform.WindowStyle
 import app.ammusic.ui.App
 import app.ammusic.ui.AppUi
 import app.ammusic.ui.handleKey
+import app.ammusic.ui.theme.AmGround
 import app.ammusic.youtube.Log
 import app.ammusic.youtube.YouTubeMusic
 import app.ammusic.youtube.isFrench
@@ -107,14 +107,20 @@ fun main(args: Array<String>) {
                 2 -> false
                 else -> systemDark
             }
-            activate = {
-                visible = true
+            val raise = {
                 window.isMinimized = false
+                window.isAlwaysOnTop = true
                 window.toFront()
                 window.requestFocus()
+                window.isAlwaysOnTop = false
+            }
+            activate = {
+                visible = true
+                EventQueue.invokeLater { raise() }
             }
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(980, 640)
+                if (visible) EventQueue.invokeLater { raise() }
                 MediaControls.attach(window) { button ->
                     val player = graph.player
                     when (button) {
@@ -135,7 +141,7 @@ fun main(args: Array<String>) {
                 )
             }
             LaunchedEffect(dark, visible) {
-                WindowStyle.apply(window, dark, if (dark) Color(0xFF0B0A0C) else Color(0xFFFBFAFA), if (dark) Color(0xFFF6F3F4) else Color(0xFF151316))
+                WindowStyle.apply(window, dark, if (dark) AmGround.Dark else AmGround.Light, if (dark) AmGround.DarkInk else AmGround.LightInk)
             }
             DisposableEffect(window) {
                 val listener = object : WindowAdapter() {

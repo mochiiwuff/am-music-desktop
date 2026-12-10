@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,11 +35,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -59,8 +64,10 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.tr
 import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -164,10 +171,10 @@ fun Tooltip(text: String?, modifier: Modifier = Modifier, content: @Composable (
                 style = AmTheme.type.caption,
                 color = colors.text,
                 modifier = Modifier
-                    .shadow(8.dp, RoundedCornerShape(6.dp))
-                    .clip(RoundedCornerShape(6.dp))
+                    .shadow(8.dp, ContinuousShape(6.dp))
+                    .clip(ContinuousShape(6.dp))
                     .background(colors.surfaceHigh)
-                    .border(0.5.dp, colors.hairline, RoundedCornerShape(6.dp))
+                    .border(0.5.dp, colors.hairline, ContinuousShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 5.dp),
             )
         },
@@ -217,17 +224,42 @@ fun IconButton(
     }
 }
 
+private val Vibrancy = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.7f) })
+
 @Composable
-fun Modifier.glass(shape: Shape, tintAlpha: Float = 0.72f, bordered: Boolean = false, base: Color = AmTheme.colors.glass): Modifier {
-    val colors = AmTheme.colors
+fun Modifier.glass(
+    shape: Shape,
+    tintAlpha: Float = 0.72f,
+    bordered: Boolean = false,
+    base: Color = AmTheme.colors.glass,
+    blur: Dp = 30.dp,
+    fade: HazeProgressive? = null,
+): Modifier {
     val style = HazeBlurStyle {
-        blurRadius(48.dp)
+        blurRadius(blur)
         backgroundColor(base)
-        colorEffects(listOf(HazeColorEffect.tint(base.copy(alpha = tintAlpha))))
+        colorEffects(listOf(HazeColorEffect.colorFilter(Vibrancy), HazeColorEffect.tint(base.copy(alpha = tintAlpha))))
         fallbackColorEffect(HazeColorEffect.tint(base.copy(alpha = 0.97f)))
+        if (fade != null) progressive(fade)
     }
     val blurred = clip(shape).hazeBlur(HazeInput.Sources(LocalHazeState.current), style)
-    return if (bordered) blurred.border(0.5.dp, colors.hairline, shape) else blurred
+    return if (bordered) blurred.rim(shape) else blurred
+}
+
+@Composable
+fun Modifier.rim(shape: Shape, strength: Float = 1f): Modifier {
+    val dark = AmTheme.colors.isDark
+    val light = Color.White.copy(alpha = (if (dark) 0.2f else 0.85f) * strength)
+    val edge = if (dark) Color.White.copy(alpha = 0.05f * strength) else Color.Black.copy(alpha = 0.09f * strength)
+    return drawWithCache {
+        val path = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+        val brush = Brush.verticalGradient(listOf(light, edge))
+        val stroke = Stroke(1.dp.toPx())
+        onDrawWithContent {
+            drawContent()
+            drawPath(path, brush, style = stroke)
+        }
+    }
 }
 
 class Entrance(private val enabled: Boolean) {
@@ -272,22 +304,30 @@ fun Modifier.cascade(index: Int): Modifier = composed {
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, top: Dp = 34.dp, onMore: (() -> Unit)? = null) {
     val colors = AmTheme.colors
-    Row(modifier.fillMaxWidth().padding(top = top, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        AmText(title, style = AmTheme.type.section, maxLines = 1, modifier = Modifier.weight(1f))
-        if (onMore != null) {
-            val source = remember { MutableInteractionSource() }
-            val hovered = source.hovered()
-            AmText(
-                text = tr("Tout voir", "See all"),
-                style = AmTheme.type.subhead,
-                color = if (hovered) colors.text else colors.textSecondary,
-                modifier = Modifier.pressable(label = tr("Tout voir", "See all"), source = source, onClick = onMore).padding(4.dp),
+    Row(modifier.fillMaxWidth().padding(top = top, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onMore == null) {
+            AmText(title, style = AmTheme.type.section, maxLines = 1, modifier = Modifier.weight(1f))
+            return@Row
+        }
+        val source = remember { MutableInteractionSource() }
+        val hovered = source.hovered()
+        val nudge by animateFloatAsState(if (hovered) 1f else 0f, AmMotion.settle(), label = "chevron")
+        Row(
+            Modifier.weight(1f, fill = false).pressable(scale = 0.98f, label = tr("Tout voir", "See all"), source = source, onClick = onMore),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AmText(title, style = AmTheme.type.section, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+            AmIcon(
+                icon = AmIcons.ChevronRight,
+                tint = if (hovered) colors.text else colors.textTertiary,
+                size = 18.dp,
+                modifier = Modifier.padding(start = 3.dp, top = 1.dp).graphicsLayer { translationX = nudge * 3.dp.toPx() },
             )
         }
     }
 }
 
 fun Modifier.hairlineBelow(color: Color, start: Dp = 0.dp, end: Dp = 0.dp): Modifier = drawBehind {
-    val y = size.height - 0.5.dp.toPx()
-    drawLine(color, Offset(start.toPx(), y), Offset(size.width - end.toPx(), y), 1.dp.toPx())
+    val y = size.height - 0.5f
+    drawLine(color, Offset(start.toPx(), y), Offset(size.width - end.toPx(), y), 1f)
 }

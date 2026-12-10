@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,12 +41,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import app.ammusic.data.UserSettings
 import app.ammusic.playback.RepeatMode
 import app.ammusic.ui.ArtistRoute
@@ -90,52 +90,59 @@ fun NowPlaying(player: PlayerModel, onClose: () -> Unit, modifier: Modifier = Mo
     val showLyrics = settings.showFullscreenLyrics
     Box(modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }) {
         ArtworkWash(track?.thumbnail, colors, moving = state.isPlaying)
-        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 72.dp, vertical = 48.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val padH = min(72.dp, maxWidth * 0.08f)
+            val padV = min(48.dp, maxHeight * 0.055f)
+            val compact = maxHeight < 640.dp
+            BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = padH, vertical = padV)) {
             val wide = maxWidth > 760.dp
             val lyricsOpen = wide && showLyrics
             val openWidth = minOf(maxWidth * 0.42f, 470.dp)
             val sideWidth by animateDpAsState(if (lyricsOpen) openWidth else minOf(maxWidth, 500.dp), AmMotion.settle(), label = "sideWidth")
             val bias by animateFloatAsState(if (lyricsOpen) -1f else 0f, AmMotion.settle(), label = "sideBias")
+            val gapArt = if (compact) 16.dp else 28.dp
+            val gapControls = if (compact) 8.dp else 14.dp
             Column(
                 Modifier
                     .align(BiasAlignment(bias, 0f))
                     .then(if (wide) Modifier.width(sideWidth) else Modifier.fillMaxWidth())
                     .fillMaxHeight(),
-                verticalArrangement = Arrangement.Center,
             ) {
                 val breathe by animateFloatAsState(
-                    targetValue = if (state.isPlaying) 1f else 0.9f,
+                    targetValue = if (state.isPlaying) 1f else 0.92f,
                     animationSpec = if (AmMotion.reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 200f),
                     label = "artScale",
                 )
-                AnimatedContent(
-                    targetState = track,
-                    contentKey = { it?.id },
-                    transitionSpec = {
-                        val ahead = forward(initialState, targetState)
-                        (AmMotion.trackEnter(density, ahead, 56) togetherWith AmMotion.trackExit(density, ahead, 56)).using(SizeTransform(clip = false))
-                    },
-                    label = "art",
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                ) { shown ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().weight(1f).clipToBounds(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val art = min(min(maxWidth, maxHeight), 470.dp)
+                    AnimatedContent(
+                        targetState = track,
+                        contentKey = { it?.id },
+                        transitionSpec = {
+                            val ahead = forward(initialState, targetState)
+                            (AmMotion.trackEnter(density, ahead, 56) togetherWith AmMotion.trackExit(density, ahead, 56)).using(SizeTransform(clip = false))
+                        },
+                        label = "art",
+                        modifier = Modifier.size(art),
+                    ) { shown ->
                         Cover(
                             url = shown?.thumbnail,
                             modifier = Modifier
-                                .widthIn(max = 470.dp)
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
+                                .fillMaxSize()
                                 .graphicsLayer {
                                     scaleX = breathe
                                     scaleY = breathe
                                 },
-                            corner = 18.dp,
+                            corner = min(18.dp, art * 0.04f),
                             requestSize = HeroCoverSize,
                             elevated = true,
                         )
                     }
                 }
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(gapArt))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AnimatedContent(
                         targetState = track,
@@ -160,15 +167,15 @@ fun NowPlaying(player: PlayerModel, onClose: () -> Unit, modifier: Modifier = Mo
                     HeartButton(state.liked, controller::toggleLike, tint = LyricsSoft, likedTint = Color.White)
                     IconButton(AmIcons.More, tr("Plus d'options", "More options"), { track?.let { actions.menu(it, null, emptyList()) } }, tint = Color.White)
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(gapControls))
                 Progress(player)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(gapControls))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     ModeButton(AmIcons.Shuffle, tr("Lecture aléatoire", "Shuffle"), state.shuffle, controller::toggleShuffle, tint = LyricsSoft, accent = Color.White)
                     SkipButton(AmIcons.Previous, tr("Précédent", "Previous"), direction = -1, enabled = track != null, onClick = controller::previous)
                     Tooltip(if (state.isPlaying) tr("Pause", "Pause") else tr("Lecture", "Play")) {
-                        Box(Modifier.size(72.dp).pressable(scale = 0.88f, enabled = track != null, onClick = controller::toggle), contentAlignment = Alignment.Center) {
-                            PlayPauseIcon(state.isPlaying, if (track != null) Color.White else Color.White.copy(alpha = 0.35f), 42.dp)
+                        Box(Modifier.size(if (compact) 60.dp else 72.dp).pressable(scale = 0.88f, enabled = track != null, onClick = controller::toggle), contentAlignment = Alignment.Center) {
+                            PlayPauseIcon(state.isPlaying, if (track != null) Color.White else Color.White.copy(alpha = 0.35f), if (compact) 34.dp else 42.dp)
                         }
                     }
                     SkipButton(AmIcons.Next, tr("Suivant", "Next"), direction = 1, enabled = state.hasNext, onClick = controller::next)
@@ -181,7 +188,7 @@ fun NowPlaying(player: PlayerModel, onClose: () -> Unit, modifier: Modifier = Mo
                         accent = Color.White,
                     )
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
                 Volume(player)
             }
             if (wide) {
@@ -207,6 +214,7 @@ fun NowPlaying(player: PlayerModel, onClose: () -> Unit, modifier: Modifier = Mo
                         }
                     }
                 }
+            }
             }
         }
         IconButton(

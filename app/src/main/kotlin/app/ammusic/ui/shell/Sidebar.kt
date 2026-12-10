@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +48,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -65,8 +63,11 @@ import app.ammusic.ui.components.MenuEntry
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.onSecondaryClick
 import app.ammusic.ui.components.pressable
+import app.ammusic.ui.components.rim
 import app.ammusic.ui.theme.AmMotion
+import app.ammusic.ui.theme.AmShape
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtPlaylist
 import app.ammusic.youtube.tr
 import kotlinx.coroutines.launch
@@ -105,8 +106,10 @@ fun Sidebar(
         modifier
             .width(SidebarWidth)
             .fillMaxHeight()
+            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
+            .clip(ContinuousShape(AmShape.panel))
             .background(colors.sidebar)
-            .drawBehind { drawLine(colors.hairline, Offset(size.width - 0.5f, 0f), Offset(size.width - 0.5f, size.height), 1f) },
+            .rim(ContinuousShape(AmShape.panel)),
     ) {
         AmTextField(
             value = query,
@@ -116,11 +119,11 @@ fun Sidebar(
             onSubmit = onSubmit,
             onFocus = onSearchFocus,
             height = 34.dp,
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp),
         )
         Box(Modifier.weight(1f).clipToBounds().onGloballyPositioned { marks.origin = it.positionInRoot() }) {
             SelectionPill(marks, selected)
-            LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
                 item { NavItem(AmIcons.Home, tr("Accueil", "Home"), Place.Home, place, marks, onPlace) }
                 item { NavItem(AmIcons.Browse, tr("Explorer", "Browse"), Place.Explore, place, marks, onPlace) }
                 item { GroupLabel(tr("Bibliothèque", "Library")) }
@@ -152,7 +155,7 @@ fun Sidebar(
 private fun GroupLabel(text: String, padded: Boolean = true) {
     AmText(
         text = text,
-        style = AmTheme.type.label.copy(fontWeight = FontWeight.SemiBold),
+        style = AmTheme.type.label,
         color = AmTheme.colors.textTertiary,
         modifier = if (padded) Modifier.padding(start = 12.dp, top = 16.dp, bottom = 4.dp) else Modifier.padding(start = 12.dp),
     )
@@ -193,7 +196,7 @@ private fun SelectionPill(marks: SelectionMarks, selected: Any?) {
             .offset { IntOffset(bounds.left.roundToInt(), top.value.roundToInt()) }
             .size(with(LocalDensity.current) { DpSize(bounds.width.toDp(), height.value.toDp()) })
             .graphicsLayer { this.alpha = alpha }
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(AmTheme.colors.selection),
     )
 }
@@ -205,17 +208,12 @@ private fun NavItem(icon: ImageVector, label: String, target: Place, place: Plac
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
     val background by animateColorAsState(if (hovered && !selected) colors.hover else Color.Transparent, AmMotion.hover(), label = "nav")
-    val textColor by animateColorAsState(
-        if (selected) colors.text else colors.textSecondary,
-        AmMotion.hover(),
-        label = "navText",
-    )
     Row(
         Modifier
             .fillMaxWidth()
             .height(32.dp)
             .marked(marks, target)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(background)
             .hoverable(source)
             .pressable(scale = 0.99f, label = label, source = source) { onPlace(target) }
@@ -225,8 +223,8 @@ private fun NavItem(icon: ImageVector, label: String, target: Place, place: Plac
         AmIcon(icon, tint = colors.accent, size = 17.dp)
         AmText(
             label,
-            style = AmTheme.type.subhead.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = textColor,
+            style = AmTheme.type.subhead,
+            color = colors.text,
             maxLines = 1,
             modifier = Modifier.padding(start = 10.dp),
         )
@@ -239,17 +237,12 @@ private fun PlaylistItem(playlist: YtPlaylist, selected: Boolean, marks: Selecti
     val source = remember { MutableInteractionSource() }
     val hovered = source.hovered()
     val background by animateColorAsState(if (hovered && !selected) colors.hover else Color.Transparent, AmMotion.hover(), label = "playlist")
-    val textColor by animateColorAsState(
-        if (selected) colors.text else colors.textSecondary,
-        AmMotion.hover(),
-        label = "playlistText",
-    )
     Row(
         Modifier
             .fillMaxWidth()
             .height(32.dp)
             .marked(marks, playlist.id)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(background)
             .hoverable(source)
             .onSecondaryClick(onMenu)
@@ -260,8 +253,8 @@ private fun PlaylistItem(playlist: YtPlaylist, selected: Boolean, marks: Selecti
         Cover(playlist.thumbnail, Modifier.size(22.dp), corner = 4.dp, requestSize = ListCoverSize / 2, glyph = AmIcons.Playlist)
         AmText(
             playlist.title,
-            style = AmTheme.type.subhead.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = textColor,
+            style = AmTheme.type.subhead,
+            color = colors.text,
             maxLines = 1,
             modifier = Modifier.padding(start = 10.dp),
         )
@@ -278,7 +271,7 @@ private fun AccountRow(selected: Boolean, onSettings: () -> Unit, onAccount: (Of
     Row(
         Modifier
             .fillMaxWidth()
-            .drawBehind { drawLine(colors.hairline, Offset(0f, 0f), Offset(size.width, 0f), 1f) }
+            .drawBehind { drawLine(colors.hairline, Offset(12.dp.toPx(), 0f), Offset(size.width - 12.dp.toPx(), 0f), 1f) }
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -287,7 +280,7 @@ private fun AccountRow(selected: Boolean, onSettings: () -> Unit, onAccount: (Of
             Modifier
                 .weight(1f)
                 .height(36.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(ContinuousShape(8.dp))
                 .background(background)
                 .onGloballyPositioned { anchor = it.positionInWindow() }
                 .hoverable(source)

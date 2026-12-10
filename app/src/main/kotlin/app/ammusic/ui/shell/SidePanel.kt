@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -62,6 +61,7 @@ import app.ammusic.ui.player.LyricsView
 import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.tr
 import sh.calvin.reorderable.ReorderableItem
@@ -84,7 +84,7 @@ private fun LyricsPanel(player: PlayerModel, modifier: Modifier) {
     val colors = rememberPlayerColors(state.track?.thumbnail)
     Box(modifier.fillMaxSize()) {
         ArtworkWash(state.track?.thumbnail, colors, moving = state.isPlaying)
-        Column(Modifier.fillMaxSize().padding(top = TopBarHeight)) {
+        Column(Modifier.fillMaxSize().padding(top = 6.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 AmText(tr("Paroles", "Lyrics"), style = AmTheme.type.headline, color = Color.White, modifier = Modifier.weight(1f))
                 IconButton(
@@ -112,7 +112,7 @@ private fun QueuePanel(player: PlayerModel, modifier: Modifier) {
     val actions = LocalActions.current
     val state by player.state.collectAsState()
     var tab by remember { mutableIntStateOf(0) }
-    Column(modifier.fillMaxSize().background(colors.sidebar).padding(top = TopBarHeight)) {
+    Column(modifier.fillMaxSize().background(colors.sidebar).padding(top = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             SegmentedControl(listOf(tr("À suivre", "Up next"), tr("Historique", "History")), tab, Modifier.weight(1f)) { tab = it }
             var anchor by remember { mutableStateOf(Offset.Zero) }
@@ -245,8 +245,8 @@ private fun QueueRow(
                 scaleX = lift
                 scaleY = lift
             }
-            .then(if (lifted) Modifier.shadow(12.dp, RoundedCornerShape(9.dp)) else Modifier)
-            .clip(RoundedCornerShape(9.dp))
+            .then(if (lifted) Modifier.shadow(12.dp, ContinuousShape(9.dp)) else Modifier)
+            .clip(ContinuousShape(9.dp))
             .background(background)
             .hoverable(source)
             .onSecondaryClick { at -> actions.menu(track, at, emptyList()) }
@@ -257,7 +257,7 @@ private fun QueueRow(
         Box(Modifier.size(40.dp).pressable(scale = 0.94f, label = tr("Écouter", "Play"), onClick = onPlay)) {
             Cover(track.thumbnail, Modifier.fillMaxSize(), corner = 5.dp, requestSize = RowCoverSize)
             if (hovered && !current) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(5.dp)).background(Color(0x8C000000)), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().clip(ContinuousShape(5.dp)).background(Color(0x8C000000)), contentAlignment = Alignment.Center) {
                     AmIcon(AmIcons.Play, tint = Color.White, size = 14.dp)
                 }
             }

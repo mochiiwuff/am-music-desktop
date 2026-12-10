@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
@@ -92,6 +91,7 @@ import app.ammusic.ui.components.glass
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.components.rememberEntrance
+import app.ammusic.ui.components.rim
 import app.ammusic.ui.components.scrollbarStyle
 import app.ammusic.ui.detail.ArtistScreen
 import app.ammusic.ui.detail.ArtistViewModel
@@ -121,16 +121,20 @@ import app.ammusic.ui.shell.SidePanel
 import app.ammusic.ui.shell.Sidebar
 import app.ammusic.ui.shell.SidebarWidth
 import app.ammusic.ui.shell.TopBar
+import app.ammusic.ui.shell.TopBarHeight
 import app.ammusic.ui.shell.accountMenu
 import app.ammusic.ui.theme.AccentChoices
 import app.ammusic.ui.theme.AmMotion
+import app.ammusic.ui.theme.AmShape
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
 import app.ammusic.youtube.model.YtItem
 import app.ammusic.youtube.model.YtPlaylist
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.tr
+import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import java.awt.Toolkit
@@ -301,14 +305,16 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
                         }
                         val width by animateDpAsState(if (ui.panel != null) PanelWidth else 0.dp, AmMotion.settle(), label = "panel")
                         if (width > 0.dp) {
-                            Box(
-                                Modifier
-                                    .width(width)
-                                    .fillMaxHeight()
-                                    .clipToBounds()
-                                    .drawBehind { drawLine(colors.hairline, Offset(0f, 0f), Offset(0f, size.height), 1f) },
-                            ) {
-                                Box(Modifier.width(PanelWidth).fillMaxHeight()) {
+                            Box(Modifier.width(width).fillMaxHeight().clipToBounds()) {
+                                Box(
+                                    Modifier
+                                        .wrapContentWidth(Alignment.Start, unbounded = true)
+                                        .width(PanelWidth)
+                                        .fillMaxHeight()
+                                        .padding(top = TopBarHeight, end = 8.dp, bottom = 8.dp)
+                                        .clip(ContinuousShape(AmShape.panel))
+                                        .rim(ContinuousShape(AmShape.panel)),
+                                ) {
                                     (ui.panel ?: Panel.Queue).let { SidePanel(it, graph.playerModel) }
                                 }
                             }
@@ -321,8 +327,7 @@ private fun Shell(graph: AppGraph, ui: AppUi, window: ComposeWindow?) {
                         onExpand = { ui.fullscreen = true },
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .glass(RectangleShape, tintAlpha = 0.72f, base = colors.background)
-                            .drawBehind { drawLine(colors.hairline, Offset(0f, size.height), Offset(size.width, size.height), 1f) },
+                            .glass(RectangleShape, tintAlpha = 0.8f, base = colors.background, fade = HazeProgressive.verticalGradient(startIntensity = 1f, endIntensity = 0f)),
                     )
                     NoticeHost(graph.libraryModel.notices, Modifier.align(Alignment.BottomCenter))
                 }
@@ -409,16 +414,16 @@ private fun Suggestions(visible: Boolean, suggestions: List<String>, onBounds: (
         visible = visible,
         enter = AmMotion.overlayEnter(),
         exit = AmMotion.overlayExit(),
-        modifier = Modifier.offset(x = 14.dp, y = 52.dp),
+        modifier = Modifier.offset(x = 18.dp, y = 56.dp),
     ) {
         Column(
             Modifier
                 .width(SidebarWidth - 28.dp)
                 .onGloballyPositioned { onBounds(it.boundsInWindow()) }
-                .shadow(24.dp, RoundedCornerShape(12.dp), ambientColor = Color(0x59000000), spotColor = Color(0x73000000))
-                .clip(RoundedCornerShape(12.dp))
+                .shadow(24.dp, ContinuousShape(12.dp), ambientColor = Color(0x59000000), spotColor = Color(0x73000000))
+                .clip(ContinuousShape(12.dp))
                 .background(colors.surfaceHigh)
-                .border(0.5.dp, colors.hairline, RoundedCornerShape(12.dp))
+                .border(0.5.dp, colors.hairline, ContinuousShape(12.dp))
                 .padding(5.dp),
         ) {
             suggestions.take(8).forEach { suggestion ->
@@ -429,7 +434,7 @@ private fun Suggestions(visible: Boolean, suggestions: List<String>, onBounds: (
                     Modifier
                         .fillMaxWidth()
                         .height(32.dp)
-                        .clip(RoundedCornerShape(7.dp))
+                        .clip(ContinuousShape(7.dp))
                         .background(background)
                         .pressable(scale = 1f, source = source) { onPick(suggestion) }
                         .padding(horizontal = 9.dp),

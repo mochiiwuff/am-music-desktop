@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +53,7 @@ import app.ammusic.ui.components.SectionHeader
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtSearchFilter
 import app.ammusic.youtube.model.YtTrack
 import app.ammusic.youtube.tr
@@ -182,7 +182,7 @@ private fun AddRow(track: YtTrack, added: Boolean, modifier: Modifier = Modifier
             .padding(horizontal = PagePadding - 10.dp)
             .fillMaxWidth()
             .height(54.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(if (hovered) colors.hover else Color.Transparent)
             .hoverable(source)
             .pressable(scale = 0.995f, label = if (added) tr("Déjà ajouté", "Added") else tr("Ajouter", "Add"), source = source, onClick = onAdd)
@@ -212,7 +212,7 @@ private fun AddRow(track: YtTrack, added: Boolean, modifier: Modifier = Modifier
                 transitionSpec = { (fadeIn(spring(stiffness = 520f)) + scaleIn(spring(dampingRatio = 1f, stiffness = 520f), 0.6f)) togetherWith fadeOut(spring(stiffness = 700f)) },
                 label = "addIcon",
             ) { done ->
-                AmIcon(if (done) AmIcons.Check else AmIcons.Plus, tint = if (done) Color.White else colors.accent, size = 15.dp)
+                AmIcon(if (done) AmIcons.Check else AmIcons.Plus, tint = if (done) colors.onAccent else colors.accent, size = 15.dp)
             }
         }
     }

@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +46,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +92,7 @@ import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.shell.TopBarHeight
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtPlaylist
 import app.ammusic.youtube.model.YtTrack
@@ -422,33 +422,27 @@ private fun Header(
             Cover(
                 url = state.thumbnail,
                 modifier = Modifier.size(280.dp),
-                corner = 18.dp,
+                corner = 12.dp,
                 requestSize = HeroCoverSize,
                 elevated = true,
                 glyph = if (state.isAlbum) AmIcons.Album else AmIcons.Playlist,
             )
             Column(Modifier.weight(1f).padding(start = 36.dp)) {
                 AmText(
-                    text = if (state.isAlbum) "ALBUM" else "PLAYLIST",
-                    style = AmTheme.type.label.copy(letterSpacing = 0.1.em),
-                    color = colors.textSecondary,
-                )
-                AmText(
                     text = state.title,
                     style = AmTheme.type.largeTitle,
                     maxLines = 2,
-                    modifier = Modifier.padding(top = 4.dp),
                 )
                 if (state.subtitle.isNotBlank()) {
                     LinkText(
                         text = state.subtitle,
                         enabled = state.artistId != null,
-                        style = AmTheme.type.section,
+                        style = AmTheme.type.title.copy(fontWeight = FontWeight.Normal),
                         color = colors.accent,
                     ) { state.artistId?.let { actions.navigate(ArtistRoute(it, state.subtitle.substringBefore(", "), null)) } }
                 }
-                val meta = listOfNotNull(state.year?.toString(), if (state.status == LoadStatus.Ready) summary(state) else null).joinToString(" · ")
-                if (meta.isNotBlank()) AmText(meta, style = AmTheme.type.footnote, color = colors.textSecondary, modifier = Modifier.padding(top = 6.dp))
+                val meta = listOfNotNull(if (state.isAlbum) "Album" else "Playlist", state.year?.toString(), if (state.status == LoadStatus.Ready) summary(state) else null).joinToString(" · ")
+                AmText(meta, style = AmTheme.type.footnote, color = colors.textSecondary, modifier = Modifier.padding(top = 8.dp))
                 state.description?.let {
                     AmText(it, style = AmTheme.type.footnote, color = colors.textSecondary, maxLines = 3, modifier = Modifier.padding(top = 8.dp).width(560.dp))
                 }
@@ -459,9 +453,9 @@ private fun Header(
                         onClick = onPlay,
                         filled = true,
                         enabled = ready,
-                        modifier = Modifier.width(132.dp),
+                        modifier = Modifier.width(120.dp),
                     )
-                    PillButton(tr("Aléatoire", "Shuffle"), onClick = onShuffle, icon = AmIcons.Shuffle, enabled = ready, modifier = Modifier.width(132.dp))
+                    PillButton(tr("Aléatoire", "Shuffle"), onClick = onShuffle, icon = AmIcons.Shuffle, enabled = ready, modifier = Modifier.width(120.dp))
                     Spacer(Modifier.width(4.dp))
                     if (!state.editable) {
                         IconButton(
@@ -501,8 +495,8 @@ private fun ColumnLabels() {
             .padding(start = 60.dp, end = 44.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AmText(tr("TITRE", "SONG"), style = AmTheme.type.label, color = colors.textTertiary, modifier = Modifier.weight(1.5f))
-        AmText("ALBUM", style = AmTheme.type.label, color = colors.textTertiary, modifier = Modifier.weight(1f))
+        AmText(tr("Titre", "Song"), style = AmTheme.type.caption, color = colors.textTertiary, modifier = Modifier.weight(1.5f))
+        AmText("Album", style = AmTheme.type.caption, color = colors.textTertiary, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(30.dp))
         AmIcon(AmIcons.Clock, tint = colors.textTertiary, size = 13.dp, modifier = Modifier.width(46.dp))
     }
@@ -518,14 +512,14 @@ private fun AddSongsRow(onClick: () -> Unit) {
             .padding(horizontal = PagePadding - 10.dp)
             .fillMaxWidth()
             .height(54.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(ContinuousShape(8.dp))
             .background(if (hovered) colors.hover else Color.Transparent)
             .hoverable(source)
             .pressable(scale = 0.99f, label = tr("Ajouter des titres", "Add songs"), source = source, onClick = onClick)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(5.dp)).background(colors.surfaceHigh), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).clip(ContinuousShape(5.dp)).background(colors.surfaceHigh), contentAlignment = Alignment.Center) {
             AmIcon(AmIcons.Plus, tint = colors.accent, size = 18.dp)
         }
         AmText(tr("Ajouter des titres", "Add songs"), style = AmTheme.type.body, color = colors.accent, modifier = Modifier.padding(start = 12.dp))

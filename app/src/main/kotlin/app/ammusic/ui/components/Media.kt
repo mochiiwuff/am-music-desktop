@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -69,6 +68,7 @@ import app.ammusic.ui.CollectionRoute
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmShape
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
 import app.ammusic.youtube.model.YtItem
@@ -100,7 +100,7 @@ fun Cover(
     placeholder: Boolean = true,
     glyph: ImageVector? = null,
 ) {
-    val shape: Shape = if (circle) CircleShape else RoundedCornerShape(corner)
+    val shape: Shape = if (circle) CircleShape else ContinuousShape(corner)
     val fill = if (placeholder) Modifier.background(AmTheme.colors.surface) else Modifier
     val shadow = if (elevated) {
         Modifier.shadow(28.dp, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x99000000))
@@ -197,28 +197,28 @@ fun PillButton(
     val hovered = source.hovered()
     val background by animateColorAsState(
         when {
-            filled -> if (hovered) colors.accent.copy(alpha = 0.88f) else colors.accent
-            hovered -> colors.selection
-            else -> colors.surfaceHigh
+            filled -> if (hovered) colors.accent.copy(alpha = 0.9f) else colors.accent
+            hovered -> colors.text.copy(alpha = if (colors.isDark) 0.16f else 0.1f)
+            else -> colors.text.copy(alpha = if (colors.isDark) 0.1f else 0.06f)
         },
         AmMotion.hover(),
         label = "pill",
     )
-    val content = if (filled) Color.White else colors.accent
+    val content = if (filled) colors.onAccent else colors.accent
     Row(
         modifier
-            .height(40.dp)
+            .height(36.dp)
             .pressable(scale = 0.96f, label = text, enabled = enabled, source = source, onClick = onClick)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(CircleShape)
             .background(background)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            AmIcon(icon, tint = content, size = 15.dp)
-            Spacer(Modifier.width(7.dp))
+            AmIcon(icon, tint = content, size = 14.dp)
+            Spacer(Modifier.width(6.dp))
         }
         AmText(text, style = AmTheme.type.headline.copy(fontSize = AmTheme.type.subhead.fontSize), color = content, maxLines = 1)
     }
@@ -256,8 +256,9 @@ fun TrackRow(
     Row(
         modifier
             .fillMaxWidth()
-            .height(if (number != null) 52.dp else 64.dp)
-            .clip(RoundedCornerShape(AmShape.control))
+            .height(if (number != null) 48.dp else 64.dp)
+            .then(if (number != null && dragHandle == null) Modifier.hairlineBelow(colors.hairline, start = 54.dp, end = 10.dp) else Modifier)
+            .clip(ContinuousShape(AmShape.control))
             .background(background)
             .hoverable(source)
             .onSecondaryClick { at -> actions.menu(track, at, extras) }
@@ -279,13 +280,13 @@ fun TrackRow(
                 }
             } else {
                 Box(Modifier.size(48.dp).pressable(scale = 0.94f, label = tr("Écouter", "Play"), onClick = onPlay), contentAlignment = Alignment.Center) {
-                    Cover(track.thumbnail, Modifier.fillMaxSize(), corner = 8.dp, requestSize = RowCoverSize)
+                    Cover(track.thumbnail, Modifier.fillMaxSize(), corner = 6.dp, requestSize = RowCoverSize)
                     if (overlay > 0.01f) {
                         Box(
                             Modifier
                                 .fillMaxSize()
                                 .graphicsLayer { alpha = overlay }
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(ContinuousShape(6.dp))
                                 .background(Color(0x8C000000)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -401,7 +402,7 @@ fun ItemTile(item: YtItem, modifier: Modifier = Modifier, onClick: (() -> Unit)?
                     Modifier
                         .matchParentSize()
                         .graphicsLayer { alpha = lift }
-                        .clip(if (circle) CircleShape else RoundedCornerShape(AmShape.art))
+                        .clip(if (circle) CircleShape else ContinuousShape(AmShape.art))
                         .background(Brush.verticalGradient(listOf(Color(0x14000000), Color(0x73000000)))),
                 ) {
                     if (playable && playReveal > 0.01f) {
@@ -421,7 +422,7 @@ fun ItemTile(item: YtItem, modifier: Modifier = Modifier, onClick: (() -> Unit)?
                                 .background(colors.accent),
                             contentAlignment = Alignment.Center,
                         ) {
-                            AmIcon(AmIcons.Play, tint = Color.White, size = 15.dp, modifier = Modifier.padding(start = 2.dp))
+                            AmIcon(AmIcons.Play, tint = colors.onAccent, size = 15.dp, modifier = Modifier.padding(start = 2.dp))
                         }
                     }
                     Box(
@@ -485,10 +486,10 @@ fun RowsSkeleton(count: Int, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         repeat(count) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).shimmer(RoundedCornerShape(5.dp)))
+                Box(Modifier.size(40.dp).shimmer(ContinuousShape(5.dp)))
                 Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Box(Modifier.width(260.dp).height(13.dp).shimmer(RoundedCornerShape(5.dp)))
-                    Box(Modifier.width(160.dp).height(11.dp).shimmer(RoundedCornerShape(5.dp)))
+                    Box(Modifier.width(260.dp).height(13.dp).shimmer(ContinuousShape(5.dp)))
+                    Box(Modifier.width(160.dp).height(11.dp).shimmer(ContinuousShape(5.dp)))
                 }
             }
         }
@@ -500,9 +501,9 @@ fun TilesSkeleton(modifier: Modifier = Modifier, count: Int = 6, tileWidth: Dp =
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         repeat(count) {
             Column(Modifier.width(tileWidth)) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1f).shimmer(RoundedCornerShape(14.dp)))
-                Box(Modifier.padding(top = 10.dp).fillMaxWidth(0.8f).height(12.dp).shimmer(RoundedCornerShape(5.dp)))
-                Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.5f).height(10.dp).shimmer(RoundedCornerShape(5.dp)))
+                Box(Modifier.fillMaxWidth().aspectRatio(1f).shimmer(ContinuousShape(14.dp)))
+                Box(Modifier.padding(top = 10.dp).fillMaxWidth(0.8f).height(12.dp).shimmer(ContinuousShape(5.dp)))
+                Box(Modifier.padding(top = 6.dp).fillMaxWidth(0.5f).height(10.dp).shimmer(ContinuousShape(5.dp)))
             }
         }
     }

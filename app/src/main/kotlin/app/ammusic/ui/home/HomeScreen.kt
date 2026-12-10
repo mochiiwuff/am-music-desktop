@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -67,6 +65,7 @@ import app.ammusic.ui.components.shimmer
 import app.ammusic.ui.player.rememberPlayerColors
 import app.ammusic.ui.theme.AmMotion
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.model.YtAlbum
 import app.ammusic.youtube.model.YtArtist
 import app.ammusic.youtube.model.YtItem
@@ -150,16 +149,16 @@ fun HomeScreen(viewModel: HomeViewModel) {
 }
 
 private fun YtItem.kind(): String = when (this) {
-    is YtTrack -> tr("TITRE", "SONG")
-    is YtAlbum -> "ALBUM"
-    is YtPlaylist -> "PLAYLIST"
-    is YtArtist -> tr("ARTISTE", "ARTIST")
+    is YtTrack -> tr("Titre", "Song")
+    is YtAlbum -> "Album"
+    is YtPlaylist -> "Playlist"
+    is YtArtist -> tr("Artiste", "Artist")
 }
 
 @Composable
 private fun HeroRow(items: List<YtItem>) {
     val list = rememberLazyListState()
-    ScrollRow(list, arrowTop = 132.dp) {
+    ScrollRow(list, arrowTop = 150.dp) {
         LazyRow(state = list, contentPadding = PaddingValues(horizontal = PagePadding), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             items(items, key = { it.key }) { item -> HeroCard(item) }
         }
@@ -176,34 +175,48 @@ private fun HeroCard(item: YtItem, modifier: Modifier = Modifier) {
     val playReveal by animateFloatAsState(if (hovered && item !is YtArtist) 1f else 0f, AmMotion.enter(AmMotion.Quick), label = "heroPlay")
     Box(
         modifier
-            .size(332.dp, 440.dp)
+            .size(320.dp)
             .hoverable(source)
             .onSecondaryClick { at -> actions.menu(item, at, emptyList()) }
             .pressable(scale = 0.98f, label = item.title, source = source) { actions.open(item) }
-            .clip(RoundedCornerShape(20.dp))
+            .clip(ContinuousShape(20.dp))
             .drawBehind { drawRect(tint) },
     ) {
         Cover(
             url = item.thumbnail,
-            modifier = Modifier.size(332.dp).graphicsLayer {
+            modifier = Modifier.fillMaxSize().graphicsLayer {
                 scaleX = zoom
                 scaleY = zoom
             },
             corner = 0.dp,
             requestSize = HeroCoverSize,
         )
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(168.dp)
+                .drawBehind {
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.28f to Color.Black.copy(alpha = 0.35f),
+                            0.7f to Color.Black.copy(alpha = 0.72f),
+                            1f to Color.Black.copy(alpha = 0.88f),
+                        ),
+                    )
+                },
+        )
         Column(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .height(124.dp)
-                .drawBehind { drawRect(Brush.verticalGradient(0f to tint.copy(alpha = 0f), 0.3f to tint)) }
                 .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            AmText(item.kind(), style = AmTheme.type.caption.copy(letterSpacing = 0.08.em, fontWeight = FontWeight.SemiBold), color = Color(0x99FFFFFF))
-            AmText(item.title, style = AmTheme.type.section, color = Color.White, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
-            if (item.subtitle.isNotBlank()) AmText(item.subtitle, style = AmTheme.type.subhead, color = Color(0xB3FFFFFF), maxLines = 1)
+            AmText(item.kind(), style = AmTheme.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Color(0xB3FFFFFF))
+            AmText(item.title, style = AmTheme.type.section, color = Color.White, maxLines = 2, modifier = Modifier.padding(top = 3.dp))
+            if (item.subtitle.isNotBlank()) AmText(item.subtitle, style = AmTheme.type.subhead, color = Color(0xCCFFFFFF), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
         }
         if (playReveal > 0.01f) {
             Box(
@@ -277,7 +290,7 @@ fun MoodTile(mood: YtMood, modifier: Modifier = Modifier, onClick: () -> Unit) {
             .height(108.dp)
             .hoverable(source)
             .pressable(scale = 0.97f, label = mood.title, source = source, onClick = onClick)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(ContinuousShape(12.dp))
             .background(AmTheme.colors.surface)
             .drawBehind {
                 drawRect(Brush.linearGradient(listOf(color.copy(alpha = 0.9f), color.copy(alpha = 0.3f + 0.2f * glow))))
@@ -290,13 +303,13 @@ fun MoodTile(mood: YtMood, modifier: Modifier = Modifier, onClick: () -> Unit) {
 @Composable
 private fun HomeSkeleton() {
     Column(Modifier.padding(start = PagePadding, top = 18.dp)) {
-        Box(Modifier.width(200.dp).height(22.dp).shimmer(RoundedCornerShape(7.dp)))
+        Box(Modifier.width(200.dp).height(22.dp).shimmer(ContinuousShape(7.dp)))
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            repeat(4) { Box(Modifier.size(332.dp, 440.dp).shimmer(RoundedCornerShape(20.dp))) }
+            repeat(4) { Box(Modifier.size(332.dp, 440.dp).shimmer(ContinuousShape(20.dp))) }
         }
         Spacer(Modifier.height(40.dp))
-        Box(Modifier.width(240.dp).height(22.dp).shimmer(RoundedCornerShape(7.dp)))
+        Box(Modifier.width(240.dp).height(22.dp).shimmer(ContinuousShape(7.dp)))
         Spacer(Modifier.height(14.dp))
         TilesSkeleton(count = 7)
     }

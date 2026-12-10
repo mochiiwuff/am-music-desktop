@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -72,6 +71,7 @@ import app.ammusic.ui.components.AmText
 import app.ammusic.ui.components.hovered
 import app.ammusic.ui.components.pressable
 import app.ammusic.ui.theme.AmTheme
+import app.ammusic.ui.theme.ContinuousShape
 import app.ammusic.youtube.tr
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -99,7 +99,7 @@ fun LyricsView(player: PlayerModel, scale: LyricsScale, modifier: Modifier = Mod
     val settings by UserSettings.state.collectAsState()
     val translation by player.translation.collectAsState()
     val fontSize = scale.sizes[settings.lyricsSize.coerceIn(0, 2)]
-    val style = AmTheme.type.title.copy(fontSize = fontSize.sp, lineHeight = (fontSize * 1.24f).sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02f * fontSize).sp)
+    val style = AmTheme.type.title.copy(fontSize = fontSize.sp, lineHeight = (fontSize * 1.24f).sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.012f * fontSize).sp)
     val synced = lyrics as? Lyrics.Synced
     LaunchedEffect(state.track?.id) { player.loadLyrics() }
     LaunchedEffect(synced, settings.translateLyrics) {
@@ -252,7 +252,7 @@ private fun LyricRow(
             .graphicsLayer { translationY = shift() }
             .hoverable(source)
             .pressable(scale = 0.985f, label = tr("Aller à ce passage", "Jump to this line"), source = source, onClick = onClick)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(ContinuousShape(12.dp))
             .drawBehind { if (hovered) drawRect(Color.White.copy(alpha = 0.07f)) }
             .padding(vertical = 1.dp)
             .graphicsLayer {
@@ -365,7 +365,7 @@ private fun LyricsSkeleton(horizontalPadding: Dp) {
     )
     Column(Modifier.padding(start = horizontalPadding, end = horizontalPadding, top = 48.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         listOf(0.78f, 0.55f, 0.84f, 0.42f, 0.7f, 0.6f).forEach { width ->
-            Box(Modifier.fillMaxWidth(width).height(22.dp).clip(RoundedCornerShape(8.dp)).drawBehind { drawRect(Color.White, alpha = pulse) })
+            Box(Modifier.fillMaxWidth(width).height(22.dp).clip(ContinuousShape(8.dp)).drawBehind { drawRect(Color.White, alpha = pulse) })
         }
     }
 }

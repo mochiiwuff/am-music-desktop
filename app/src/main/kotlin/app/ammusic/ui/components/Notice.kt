@@ -63,7 +63,7 @@ fun NoticeHost(notices: Flow<LibraryNotice>, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp).clip(CircleShape).background(if (notice.failed) colors.textTertiary else colors.accent), contentAlignment = Alignment.Center) {
-            AmIcon(if (notice.failed) AmIcons.Close else AmIcons.Check, tint = Color.White, size = 14.dp)
+            AmIcon(if (notice.failed) AmIcons.Close else AmIcons.Check, tint = if (notice.failed) Color.White else colors.onAccent, size = 14.dp)
         }
         AmText(notice.text, style = AmTheme.type.subhead, maxLines = 2, modifier = Modifier.padding(start = 10.dp))
     }
