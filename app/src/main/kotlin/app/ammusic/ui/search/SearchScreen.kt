@@ -76,6 +76,7 @@ private val SectionFilters get() = mapOf(
     "Albums" to YtSearchFilter.Albums,
     tr("Artistes", "Artists") to YtSearchFilter.Artists,
     tr("Playlists de la communauté", "Community playlists") to YtSearchFilter.Playlists,
+    tr("Playlists YouTube", "YouTube playlists") to YtSearchFilter.Playlists,
 )
 
 @Composable

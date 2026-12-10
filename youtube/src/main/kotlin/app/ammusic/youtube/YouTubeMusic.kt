@@ -34,16 +34,19 @@ import com.metrolist.innertubex.models.YouTubeLocale
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 
 object YouTubeMusic {
     lateinit var streams: StreamResolver
         private set
+    private val newPipe = NewPipeSource()
 
     fun init(dataDir: File, country: String = "FR", language: String = "fr") {
         setLanguage(country, language)
-        streams = StreamResolver(listOf(InnerTubeXSource(File(dataDir, "player-config.properties")), NewPipeSource()))
+        streams = StreamResolver(listOf(InnerTubeXSource(File(dataDir, "player-config.properties")), newPipe))
         guestVisitorData = YouTube.visitorData
     }
 
@@ -70,9 +73,26 @@ object YouTubeMusic {
     }
 
     suspend fun search(query: String): Result<List<YtSection>> = io {
-        YouTube.searchSummary(query).map { page ->
-            page.summaries.mapNotNull { section(SearchTitles[it.title] ?: it.title, it.items) }
+        linkedPlaylist(query)?.let { return@io Result.success(listOf(YtSection(tr("Playlist du lien", "Linked playlist"), listOf(it)))) }
+        coroutineScope {
+            val classic = async { youtubePlaylists(query) }
+            YouTube.searchSummary(query).map { page ->
+                val sections = page.summaries.mapNotNull { section(SearchTitles[it.title] ?: it.title, it.items) }
+                val known = sections.flatMap { it.items }.filterIsInstance<YtPlaylist>().map { it.id }.toSet()
+                val extra = classic.await().filterNot { it.id in known }
+                if (extra.isEmpty()) sections else sections + YtSection(YouTubePlaylistsTitle, extra)
+            }
         }
+    }
+
+    val YouTubePlaylistsTitle get() = tr("Playlists YouTube", "YouTube playlists")
+
+    private suspend fun youtubePlaylists(query: String): List<YtPlaylist> =
+        runCatching { newPipe.searchPlaylists(query) }.onFailure { Log.w("YouTubeMusic", "recherche de playlists YouTube : ${it.message}") }.getOrDefault(emptyList())
+
+    private suspend fun linkedPlaylist(query: String): YtPlaylist? {
+        val id = PlaylistLink.find(query.trim())?.groupValues?.get(1)?.takeUnless { it.startsWith("RD") } ?: return null
+        return YouTube.playlist(id).getOrNull()?.playlist?.toPlaylist()
     }
 
     private val SearchTitles get() = mapOf(
@@ -101,7 +121,17 @@ object YouTubeMusic {
             YtSearchFilter.Playlists -> YouTube.SearchFilter.FILTER_COMMUNITY_PLAYLIST
             YtSearchFilter.Videos -> YouTube.SearchFilter.FILTER_VIDEO
         }
-        YouTube.search(query, value).map { YtSearchPage(it.items.toItems(), it.continuation) }
+        if (filter == YtSearchFilter.Playlists) {
+            coroutineScope {
+                val classic = async { youtubePlaylists(query) }
+                YouTube.search(query, value).map { page ->
+                    val items = page.items.toItems()
+                    YtSearchPage((items + classic.await()).distinctBy { it.key }, page.continuation)
+                }
+            }
+        } else {
+            YouTube.search(query, value).map { YtSearchPage(it.items.toItems(), it.continuation) }
+        }
     }
 
     suspend fun searchMore(continuation: String): Result<YtSearchPage> = io {
@@ -280,6 +310,8 @@ object YouTubeMusic {
 
     private suspend fun <T> io(block: suspend () -> Result<T>): Result<T> = withContext(Dispatchers.IO) { block() }
 }
+
+private val PlaylistLink = Regex("""(?:youtube\.com|youtu\.be)\S*[?&]list=([A-Za-z0-9_-]+)""")
 
 private val SetVideoId = Regex("\"setVideoId\"\\s*:\\s*\"([^\"]+)\"")
 
