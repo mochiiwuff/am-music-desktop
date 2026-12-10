@@ -297,6 +297,13 @@ object AmIcons {
     val Remove by lazy { icon("Remove", Part(circle(12f, 12f, 8.5f)), Part("M8.25 12 H15.75")) }
     val ChevronLeft by lazy { icon("ChevronLeft", Part("M14.75 5.75 L8.5 12 L14.75 18.25", stroke = 2f)) }
     val ChevronRight by lazy { icon("ChevronRight", Part("M9.25 5.75 L15.5 12 L9.25 18.25", stroke = 2f)) }
+    val Sidebar by lazy {
+        icon(
+            "Sidebar",
+            Part("M7 4.75 H17 A2.25 2.25 0 0 1 19.25 7 V17 A2.25 2.25 0 0 1 17 19.25 H7 A2.25 2.25 0 0 1 4.75 17 V7 A2.25 2.25 0 0 1 7 4.75 Z"),
+            Part("M10 4.75 V19.25"),
+        )
+    }
     val ChevronDown by lazy { icon("ChevronDown", Part("M5.75 9.25 L12 15.5 L18.25 9.25", stroke = 2f)) }
     val Grip by lazy { icon("Grip", Part("M5 8 H19", stroke = 1.8f), Part("M5 12 H19", stroke = 1.8f), Part("M5 16 H19", stroke = 1.8f)) }
 

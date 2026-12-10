@@ -35,6 +35,8 @@ data class Settings(
     val volume: Float = 0.8f,
     val outputDevice: String? = null,
     val closeToTray: Boolean = false,
+    val sidebarCompact: Boolean = false,
+    val collapsedGroups: Set<String> = emptySet(),
 )
 
 val CacheChoicesMb = listOf(512, 1024, 2048, 4096)

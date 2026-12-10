@@ -418,7 +418,7 @@ private fun Suggestions(visible: Boolean, suggestions: List<String>, onBounds: (
     ) {
         Column(
             Modifier
-                .width(SidebarWidth - 28.dp)
+                .width(SidebarWidth - 60.dp)
                 .onGloballyPositioned { onBounds(it.boundsInWindow()) }
                 .shadow(24.dp, ContinuousShape(12.dp), ambientColor = Color(0x59000000), spotColor = Color(0x73000000))
                 .clip(ContinuousShape(12.dp))
@@ -530,7 +530,12 @@ fun AppUi.handleKey(event: KeyEvent, graph: AppGraph): Boolean {
             true
         }
         event.isCtrlPressed && event.key == Key.F -> {
+            if (UserSettings.current.sidebarCompact) UserSettings.update { copy(sidebarCompact = false) }
             runCatching { searchFocus.requestFocus() }
+            true
+        }
+        event.isCtrlPressed && event.key == Key.B -> {
+            UserSettings.update { copy(sidebarCompact = !sidebarCompact) }
             true
         }
         event.key == Key.F11 -> {
